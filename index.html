@@ -59,10 +59,25 @@ input,select{width:100%;padding:12px;margin:6px 0 12px;border-radius:12px;border
 .tabs button{flex:1;padding:10px 4px;border:none;background:none;color:var(--mut);font-size:13px;font-weight:600}
 .tabs button.on{color:var(--blue)}
 .hidden{display:none}
+.login{position:fixed;inset:0;background:var(--bg);z-index:50;padding:calc(40px + env(safe-area-inset-top)) 16px 16px;overflow-y:auto}
+.login.hidden{display:none}
+#sync{margin-left:auto;font-size:12px}
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
-<header><img id="logo" src="icon.png.PNG" alt="" onerror="this.style.display='none'"><h1>Haul Ledger</h1></header>
+<header><img id="logo" src="icon.png.PNG" alt="" onerror="this.style.display='none'"><h1>Haul Ledger</h1><span id="sync" class="label"></span></header>
+
+<div id="login" class="login hidden"><div class="card" style="max-width:420px;margin:0 auto">
+<div class="mid">Sign in</div>
+<div class="label" style="margin:4px 0 14px">You and your wife share one ledger. Sign in once and the app remembers you.</div>
+<label class="label">Email</label><input id="lEmail" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+<label class="label">Password</label><input id="lPass" type="password" autocomplete="current-password">
+<button class="btn" onclick="signIn()">Sign in</button>
+<div class="label red" id="lErr"></div>
+</div></div>
 
 <section id="dash">
 <div class="seg"><button id="mWeek" class="on" onclick="setMode('week')">This Week</button><button id="mMonth" onclick="setMode('month')">This Month</button></div>
@@ -101,6 +116,8 @@ input,select{width:100%;padding:12px;margin:6px 0 12px;border-radius:12px;border
 </div></section>
 
 <section id="more" class="hidden">
+<h2>Shared ledger</h2>
+<div class="card"><div class="label" id="acctLbl"></div><button class="btn alt" style="margin-top:10px" onclick="signOut()">Sign out</button></div>
 <h2>Weekly profit target</h2>
 <div class="card"><input id="tgtIn" type="number" inputmode="decimal" placeholder="e.g. 1500" oninput="saveTarget()"></div>
 <h2>Company fees</h2><div class="card"><label class="label">Company percentage taken from block payouts (%)</label><input id="feeIn" type="number" inputmode="decimal" placeholder="12" oninput="saveFees()"><label class="label">ELD device fee per week ($)</label><input id="eldIn" type="number" inputmode="decimal" placeholder="45" oninput="saveFees()"><div class="label">The percentage comes off block payouts only. The ELD fee is charged in weeks that have at least one block.</div></div><h2>Fixed costs</h2>
@@ -127,7 +144,8 @@ function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catc
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var blocks=ld('hl_blocks',[]),expenses=ld('hl_expenses',[]),target=+ld('hl_target',0)||0,fixed=ld('hl_fixed',[]),services=ld('hl_services',[]),odo=+ld('hl_odo',0)||0,feeRate=+ld('hl_fee',12),eldWk=+ld('hl_eld',45);
 var mode='week',offset=0,editB=-1,editE=-1;
-function saveAll(){sv('hl_blocks',blocks);sv('hl_expenses',expenses);sv('hl_target',target);sv('hl_fixed',fixed);sv('hl_services',services);sv('hl_odo',odo);sv('hl_fee',feeRate);sv('hl_eld',eldWk)}
+function saveLocal(){sv('hl_blocks',blocks);sv('hl_expenses',expenses);sv('hl_target',target);sv('hl_fixed',fixed);sv('hl_services',services);sv('hl_odo',odo);sv('hl_fee',feeRate);sv('hl_eld',eldWk)}
+function saveAll(){saveLocal();pushCloud(600)}
 function esc(s){return String(s==null?'':s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;')}
 function sum(a,k){return a.reduce(function(s,x){return s+(+x[k]||0)},0)}
 function money(n){return '$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
@@ -265,6 +283,7 @@ function delExp(i){if(confirm('Delete this expense?')){expenses.splice(i,1);save
 
 // ---------- more: target, fixed costs, truck, backup ----------
 function renderMore(){
+ $('acctLbl').textContent=user?'Signed in as '+user.email+'. Changes sync to both phones.':'Not signed in. Working on this phone only.';
  $('tgtIn').value=target||'';$('feeIn').value=feeRate;$('eldIn').value=eldWk;$('odoIn').value=odo||'';
  $('fixList').innerHTML=fixed.map(function(f,i){return '<div class="row"><span>'+esc(f.name)+'<br><span class="label">'+money(f.amt)+' per '+f.freq+' &middot; about '+money(f.freq==='week'?f.amt:f.freq==='year'?f.amt/52:f.amt*12/52)+' a week</span></span><button class="rm" onclick="delFixed('+i+')">remove</button></div>'}).join('')||'<div class="label">None yet.</div>';
  $('svcList').innerHTML=services.map(function(s,i){
@@ -295,20 +314,22 @@ function doneSvc(i){
 }
 function delSvc(i){if(confirm('Remove this service?')){services.splice(i,1);saveAll();renderMore()}}
 function backup(){return JSON.stringify({app:'haul-ledger',blocks:blocks,expenses:expenses,target:target,fixed:fixed,services:services,odo:odo,fee:feeRate,eld:eldWk})}
+function setData(d){blocks=d.blocks||[];expenses=d.expenses||[];target=+d.target||0;fixed=d.fixed||[];services=d.services||[];odo=+d.odo||0;feeRate=d.fee==null?12:+d.fee;eldWk=d.eld==null?45:+d.eld}
 function exportData(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='haul-ledger-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove()}
 function copyData(){
  if(navigator.clipboard){navigator.clipboard.writeText(backup()).then(function(){alert('Backup copied. Paste it into Notes to keep it safe.')},function(){alert('Could not copy. Use Save backup file instead.')})}
  else alert('Copy is not available here. Use Save backup file instead.');
 }
-function restoreText(){applyBackup($('impTxt').value)}function applyBackup(txt){try{var d=JSON.parse(txt);if(!confirm('Replace everything in the app with this backup?'))return;blocks=d.blocks||[];expenses=d.expenses||[];target=+d.target||0;fixed=d.fixed||[];services=d.services||[];odo=+d.odo||0;feeRate=d.fee==null?12:+d.fee;eldWk=d.eld==null?45:+d.eld;saveAll();renderMore();alert('Backup loaded.')}catch(e){alert('That backup could not be read.')}}function importData(inp){
+function restoreText(){applyBackup($('impTxt').value)}
+function applyBackup(txt){try{var d=JSON.parse(txt);if(!confirm('Replace everything in the app with this backup?'))return;setData(d);saveAll();renderMore();alert('Backup loaded.')}catch(e){alert('That backup could not be read.')}}
+function importData(inp){
  var f=inp.files[0];if(!f)return;
  var rd=new FileReader();
  rd.onload=function(){
   try{
    var d=JSON.parse(rd.result);
    if(!confirm('Replace everything in the app with this backup?'))return;
-   blocks=d.blocks||[];expenses=d.expenses||[];target=+d.target||0;fixed=d.fixed||[];services=d.services||[];odo=+d.odo||0;feeRate=d.fee==null?12:+d.fee;eldWk=d.eld==null?45:+d.eld;
-   saveAll();renderMore();alert('Backup loaded.');
+   setData(d);saveAll();renderMore();alert('Backup loaded.');
   }catch(e){alert('That file could not be read.')}
  };
  rd.readAsText(f);
@@ -393,7 +414,52 @@ function scanReceipt(inp){
  },function(){scanFail(msg)});
 }
 
-resetBlock();resetExp();show('dash');
+// ---------- shared ledger (sign in + live sync) ----------
+var FB={apiKey:"AIzaSyDwnRsPPZBIh2XsSkhV-MR_uhrjgCqLpZ8",authDomain:"haul-ledger-81f79.firebaseapp.com",projectId:"haul-ledger-81f79",storageBucket:"haul-ledger-81f79.firebasestorage.app",messagingSenderId:"75352148819",appId:"1:75352148819:web:0249f127ef456ad97b2fa6"};
+var auth=null,db=null,ref=null,user=null,unsub=null,pushT=null;
+function setSync(t,c){var s=$('sync');s.textContent=t;s.className='label '+(c||'')}
+function refreshView(){if($('dash').className!=='hidden')render();if($('more').className!=='hidden')renderMore()}
+function pushCloud(delay){
+ if(!ref)return;
+ clearTimeout(pushT);setSync('Saving...','yel');
+ pushT=setTimeout(function(){
+  var data=JSON.parse(backup());
+  ref.set({data:data,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),by:user.email}).then(function(){setSync('Synced','green')},function(e){setSync(e&&e.code==='permission-denied'?'Not allowed':'Not synced','red')});
+  pushT=null;
+ },delay||0);
+}
+function startSync(u){
+ user=u;$('login').className='login hidden';setSync('Connecting...','yel');
+ ref=db.collection('ledgers').doc('main');
+ unsub=ref.onSnapshot(function(snap){
+  if(snap.metadata.hasPendingWrites||pushT)return;
+  if(!snap.exists){if(!snap.metadata.fromCache)pushCloud(0);return}
+  var d=snap.data().data;if(!d)return;
+  setData(d);saveLocal();refreshView();
+  if(!snap.metadata.fromCache)setSync('Synced','green');
+ },function(e){setSync(e&&e.code==='permission-denied'?'Not allowed':'Sync error','red')});
+ refreshView();
+}
+function stopSync(){if(unsub){unsub();unsub=null}ref=null;user=null}
+function signIn(){
+ var em=$('lEmail').value.trim().toLowerCase(),pw=$('lPass').value;$('lErr').textContent='';
+ if(!em||!pw){$('lErr').textContent='Enter your email and password.';return}
+ auth.signInWithEmailAndPassword(em,pw).catch(function(e){
+  var c=e&&e.code||'';
+  $('lErr').textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?'Wrong email or password.':c==='auth/network-request-failed'?'No internet. Try again when you have signal.':'Could not sign in ('+c+').';
+ });
+}
+function signOut(){if(!auth)return;if(confirm('Sign out? Your ledger stays saved online.'))auth.signOut()}
+function initSync(){
+ if(!window.firebase){setSync('Offline','yel');return}
+ try{
+  firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();
+  try{db.enablePersistence().catch(function(){})}catch(e){}
+  auth.onAuthStateChanged(function(u){if(u)startSync(u);else{stopSync();setSync('');$('login').className='login'}});
+ }catch(e){setSync('Offline','yel')}
+}
+
+resetBlock();resetExp();show('dash');initSync();
 </script>
 </body>
 </html>
