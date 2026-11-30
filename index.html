@@ -158,9 +158,15 @@ function wstart(d){var x=new Date(d);x.setDate(x.getDate()-x.getDay());x.setHour
 function r(a,b){return '<div class="row"><span>'+a+'</span><b>'+b+'</b></div>'}
 
 // Pay week runs Sunday to Saturday and is decided by the delivery date.
+// Fuel (Diesel, or anything on the fuel card) follows the company's Wednesday card cutoff instead:
+// it counts in the pay week that contains the next Wednesday on or after the purchase date,
+// so Thursday-to-Wednesday fuel lands in the week holding that Wednesday, whatever day the week starts.
+var CUTOFF_DAY=3; // 0=Sun ... 3=Wed
+function isFuel(e){return e.cat==='Diesel'||!!e.card}
+function cutoffOnOrAfter(d){var x=new Date(d);x.setDate(x.getDate()+(CUTOFF_DAY-x.getDay()+7)%7);x.setHours(0,0,0,0);return x}
 function periodAt(m,off){
  var now=new Date(),s,e;
- if(m==='week'){s=wstart(now);s.setDate(s.getDate()+off*7);e=new Date(s);e.setDate(e.getDate()+6);return {s:s,e:e,label:fmt(s)+' - '+fmt(e),short:fmt(s)}}
+ if(m==='week'){s=wstart(now);s.setDate(s.getDate()+off*7);e=new Date(s);e.setDate(e.getDate()+6);return {s:s,e:e,wk:true,label:fmt(s)+' - '+fmt(e),short:fmt(s)}}
  s=new Date(now.getFullYear(),now.getMonth()+off,1);e=new Date(s.getFullYear(),s.getMonth()+1,0);
  return {s:s,e:e,label:s.toLocaleDateString('en-US',{month:'long',year:'numeric'}),short:s.toLocaleDateString('en-US',{month:'short'})}
 }
@@ -170,7 +176,8 @@ function weeklyFixed(){return fixed.reduce(function(s,f){var a=+f.amt||0;return 
 function summarize(p){
  var inP=function(d){var x=pd(d);return x>=p.s&&x<=p.e},bl=[],ex=[];
  blocks.forEach(function(b,i){if(inP(b.date))bl.push(Object.assign({i:i},b))});
- expenses.forEach(function(e,i){if(inP(e.date))ex.push(Object.assign({i:i},e))});
+ var inF=function(d){var c=cutoffOnOrAfter(pd(d));return c>=p.s&&c<=p.e};
+ expenses.forEach(function(e,i){if(p.wk&&isFuel(e)?inF(e.date):inP(e.date))ex.push(Object.assign({i:i},e))});
  var days=Math.round((p.e-p.s)/86400000)+1,income=sum(bl,'pay'),spent=sum(ex,'amt'),fx=weeklyFixed()*days/7,fee=income*feeRate/100,eld=bl.length?eldWk*days/7:0;
  var card=sum(ex.filter(function(e){return e.card}),'amt'),diesel=ex.filter(function(e){return e.cat==='Diesel'});
  return {bl:bl,ex:ex,income:income,spent:spent,fx:fx,fee:fee,eld:eld,profit:income-fee-eld-spent-fx,arriving:income-fee-eld-card,paid:sum(bl,'miles'),dead:sum(bl,'dead'),fuel:sum(diesel,'amt'),gal:sum(diesel,'gal'),days:days}
@@ -271,7 +278,7 @@ function saveExp(){
  if(e.cat==='Diesel')e.gal=parseFloat($('eGal').value)||0;
  if(!e.date||!e.amt){alert('Please fill in date and amount.');return}
  if(editE>=0)expenses[editE]=e;else expenses.push(e);
- saveAll();jumpTo(e.date);resetExp();show('dash');
+ saveAll();jumpTo(mode==='week'&&isFuel(e)?iso(cutoffOnOrAfter(pd(e.date))):e.date);resetExp();show('dash');
 }
 function editExp(i){
  var e=expenses[i],sel=$('eCat');editE=i;show('exp');
