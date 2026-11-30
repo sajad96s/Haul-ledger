@@ -157,16 +157,21 @@ function fmt(d){return d.toLocaleDateString('en-US',{month:'short',day:'numeric'
 function wstart(d){var x=new Date(d);x.setDate(x.getDate()-x.getDay());x.setHours(0,0,0,0);return x}
 function r(a,b){return '<div class="row"><span>'+a+'</span><b>'+b+'</b></div>'}
 
-// Pay week runs Sunday to Saturday and is decided by the delivery date.
-// Fuel (Diesel, or anything on the fuel card) follows the company's Wednesday card cutoff instead:
-// it counts in the pay week that contains the next Wednesday on or after the purchase date,
-// so Thursday-to-Wednesday fuel lands in the week holding that Wednesday, whatever day the week starts.
-var CUTOFF_DAY=3; // 0=Sun ... 3=Wed
+// Two clocks feed each Friday paycheck:
+//  - Blocks: Amazon's week, Sunday to Saturday 11:59 p.m., decided by the delivery date.
+//  - Fuel (Diesel, or anything on the fuel card): the card week, Thursday to Wednesday.
+// Both are paid/deducted on the Friday after the block week ends, which is also two days after the fuel week's Wednesday cutoff.
+// Example: the Dec 4 check = blocks Nov 22-28, minus fuel Nov 26 - Dec 2.
+var PAY_DAY=5,CUTOFF_DAY=3; // 0=Sun ... 5=Fri
 function isFuel(e){return e.cat==='Diesel'||!!e.card}
-function cutoffOnOrAfter(d){var x=new Date(d);x.setDate(x.getDate()+(CUTOFF_DAY-x.getDay()+7)%7);x.setHours(0,0,0,0);return x}
+function dayOnOrAfter(d,dow){var x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()+(dow-x.getDay()+7)%7);return x}
+// Friday payday for a block week ending on day e: the first Friday after it.
+function payday(e){var x=new Date(e);x.setHours(0,0,0,0);x.setDate(x.getDate()+1);return dayOnOrAfter(x,PAY_DAY)}
+// Friday payday that a fuel purchase on day d is deducted from: the first Friday after its Wednesday cutoff.
+function fuelPayday(d){var x=dayOnOrAfter(d,CUTOFF_DAY);x.setDate(x.getDate()+1);return dayOnOrAfter(x,PAY_DAY)}
 function periodAt(m,off){
  var now=new Date(),s,e;
- if(m==='week'){s=wstart(now);s.setDate(s.getDate()+off*7);e=new Date(s);e.setDate(e.getDate()+6);return {s:s,e:e,wk:true,label:fmt(s)+' - '+fmt(e),short:fmt(s)}}
+ if(m==='week'){s=wstart(now);s.setDate(s.getDate()+off*7);e=new Date(s);e.setDate(e.getDate()+6);var pay=payday(e);return {s:s,e:e,wk:true,pay:pay,label:'Paycheck Fri '+fmt(pay),short:fmt(s)}}
  s=new Date(now.getFullYear(),now.getMonth()+off,1);e=new Date(s.getFullYear(),s.getMonth()+1,0);
  return {s:s,e:e,label:s.toLocaleDateString('en-US',{month:'long',year:'numeric'}),short:s.toLocaleDateString('en-US',{month:'short'})}
 }
@@ -176,7 +181,7 @@ function weeklyFixed(){return fixed.reduce(function(s,f){var a=+f.amt||0;return 
 function summarize(p){
  var inP=function(d){var x=pd(d);return x>=p.s&&x<=p.e},bl=[],ex=[];
  blocks.forEach(function(b,i){if(inP(b.date))bl.push(Object.assign({i:i},b))});
- var inF=function(d){var c=cutoffOnOrAfter(pd(d));return c>=p.s&&c<=p.e};
+ var inF=function(d){return +fuelPayday(pd(d))===+p.pay};
  expenses.forEach(function(e,i){if(p.wk&&isFuel(e)?inF(e.date):inP(e.date))ex.push(Object.assign({i:i},e))});
  var days=Math.round((p.e-p.s)/86400000)+1,income=sum(bl,'pay'),spent=sum(ex,'amt'),fx=weeklyFixed()*days/7,fee=income*feeRate/100,eld=bl.length?eldWk*days/7:0;
  var card=sum(ex.filter(function(e){return e.card}),'amt'),diesel=ex.filter(function(e){return e.cat==='Diesel'});
@@ -203,7 +208,7 @@ function render(){
  if(P.bl.length||P.ex.length){var dd=S.profit-P.profit;cmp='<div class="label">'+(dd<0?'Down ':'Up ')+money(dd)+' vs last '+mode+'</div>'}
  h+='<div class="card hero'+(S.profit<0?' neg':'')+'"><div class="label">Net Profit</div><div class="big">'+signed(S.profit)+'</div>'+cmp+'</div>';
  h+='<div class="grid2"><div class="card"><div class="label">Revenue</div><div class="mid green">'+signed(S.income)+'</div></div><div class="card"><div class="label">Expenses</div><div class="mid red">-'+money(S.spent+S.fx+S.fee+S.eld)+'</div></div></div>';
- h+='<div class="card"><div class="label">'+(mode==='week'?'Arriving in your account':'Landed in your account')+'</div><div class="big">'+money(S.arriving)+'</div><div class="label">'+(mode==='week'?'Payday: Friday '+fmt(new Date(p.e.getFullYear(),p.e.getMonth(),p.e.getDate()+6)):'After company fee, ELD and fuel card')+'</div></div>';
+ h+='<div class="card"><div class="label">'+(mode==='week'?'Arriving in your account':'Landed in your account')+'</div><div class="big'+(S.arriving<0?' red':'')+'">'+(S.arriving<0?'-':'')+money(S.arriving)+'</div><div class="label">'+(mode==='week'?'Payday: Friday '+fmt(p.pay)+' &middot; blocks '+fmt(p.s)+' - '+fmt(p.e)+', fuel '+fmt(new Date(p.pay.getFullYear(),p.pay.getMonth(),p.pay.getDate()-8))+' - '+fmt(new Date(p.pay.getFullYear(),p.pay.getMonth(),p.pay.getDate()-2)):'After company fee, ELD and fuel card')+'</div></div>';
  h+='<div class="grid2"><button class="btn" onclick="goBlock()">+ Add Block</button><button class="btn alt" onclick="goExp()">+ Add Expense</button></div>';
  var tg=target*S.days/7;
  h+='<div class="card"><div class="label">Profit target</div>';
@@ -278,7 +283,7 @@ function saveExp(){
  if(e.cat==='Diesel')e.gal=parseFloat($('eGal').value)||0;
  if(!e.date||!e.amt){alert('Please fill in date and amount.');return}
  if(editE>=0)expenses[editE]=e;else expenses.push(e);
- saveAll();jumpTo(mode==='week'&&isFuel(e)?iso(cutoffOnOrAfter(pd(e.date))):e.date);resetExp();show('dash');
+ saveAll();jumpTo(mode==='week'&&isFuel(e)?iso(function(x){x.setDate(x.getDate()-6);return x}(fuelPayday(pd(e.date)))):e.date);resetExp();show('dash');
 }
 function editExp(i){
  var e=expenses[i],sel=$('eCat');editE=i;show('exp');
