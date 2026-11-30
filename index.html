@@ -4,233 +4,308 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Haul Ledger">
+<meta name="theme-color" content="#0b0f14">
+<link rel="apple-touch-icon" href="icon.png.PNG">
+<link rel="icon" href="icon.png.PNG">
 <title>Haul Ledger</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; background: #111; color: #eee; padding: 16px; padding-bottom: 80px; }
-  h1 { font-size: 22px; margin: 0 0 12px; }
-  h2 { font-size: 16px; margin: 20px 0 8px; color: #aaa; text-transform: uppercase; letter-spacing: 1px; }
-  .card { background: #1c1c1e; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
-  .big { font-size: 34px; font-weight: 700; }
-  .label { font-size: 13px; color: #999; }
-  .green { color: #30d158; }
-  .red { color: #ff453a; }
-  .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #2c2c2e; }
-  .row:last-child { border-bottom: none; }
-  .nav { display: flex; gap: 8px; margin-bottom: 14px; }
-  .nav button { flex: 1; padding: 10px; border: none; border-radius: 10px; background: #2c2c2e; color: #eee; font-size: 15px; }
-  .nav button.active { background: #0a84ff; }
-  input, select { width: 100%; padding: 12px; margin: 6px 0 12px; border-radius: 10px; border: 1px solid #333; background: #2c2c2e; color: #eee; font-size: 16px; }
-  .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; background: #0a84ff; color: white; font-size: 17px; font-weight: 600; }
-  .small-btn { background: none; border: none; color: #ff453a; font-size: 14px; }
-  .weeknav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  .weeknav button { background: #2c2c2e; color: #eee; border: none; border-radius: 10px; padding: 8px 14px; font-size: 18px; }
-  .bar { height: 12px; background: #2c2c2e; border-radius: 6px; overflow: hidden; margin-top: 8px; }
-  .bar div { height: 100%; background: #30d158; }
-  .hidden { display: none; }
+:root{--bg:#0b0f14;--card:#151b23;--line:#222b36;--tx:#eef2f6;--mut:#8b97a5;--blue:#0a9dff;--green:#30d158;--red:#ff453a;--yel:#ffd60a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,Helvetica,Arial,sans-serif;padding:calc(12px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+header img{width:40px;height:40px;border-radius:9px}
+h1{font-size:22px;margin:0}
+h2{font-size:13px;margin:22px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
+.hero{background:linear-gradient(135deg,#0f5a2d,#1a8a47)}
+.hero.neg{background:linear-gradient(135deg,#5a1713,#8a2a24)}
+.hero .label{color:rgba(255,255,255,.8)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.big{font-size:34px;font-weight:700;margin-top:2px}
+.mid{font-size:22px;font-weight:700;margin-top:2px}
+.label{font-size:13px;color:var(--mut)}
+.green{color:var(--green)}.red{color:var(--red)}.yel{color:var(--yel)}.blue{color:var(--blue)}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);gap:10px}
+.row:last-child{border-bottom:none}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;padding:9px;border:none;border-radius:10px;background:none;color:var(--mut);font-size:15px;font-weight:600}
+.seg button.on{background:var(--blue);color:#fff}
+.pnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:600}
+.pnav button{background:var(--card);color:var(--tx);border:none;border-radius:10px;padding:8px 16px;font-size:18px}
+input,select{width:100%;padding:12px;margin:6px 0 12px;border-radius:12px;border:1px solid #2a3441;background:#1b232d;color:var(--tx);font-size:16px}
+.btn{width:100%;padding:14px;border:none;border-radius:14px;background:var(--blue);color:#fff;font-size:17px;font-weight:600;margin:4px 0 8px}
+.btn.alt{background:#1b232d;color:var(--tx)}
+.bar{height:12px;background:#1b232d;border-radius:6px;overflow:hidden;margin-top:8px}
+.bar div{height:100%;border-radius:6px}
+.item{padding:12px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:none}
+.top{display:flex;justify-content:space-between;font-size:17px}
+.sub{font-size:13px;color:var(--mut);margin-top:3px}
+.acts{margin-top:6px}
+.acts button{background:none;border:none;color:var(--blue);font-size:14px;padding:4px 14px 4px 0}
+.acts button.del,.rm{color:var(--red)}
+.rm{background:none;border:none;font-size:14px;padding:4px 0 4px 12px}
+.chart{display:flex;gap:8px;align-items:flex-end;height:120px}
+.col{flex:1;text-align:center}
+.bw{height:96px;display:flex;align-items:flex-end}
+.bw div{width:100%;border-radius:6px 6px 0 0}
+.cl{font-size:11px;color:var(--mut);margin-top:4px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:#10161d;border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+.tabs button{flex:1;padding:10px 4px;border:none;background:none;color:var(--mut);font-size:13px;font-weight:600}
+.tabs button.on{color:var(--blue)}
+.hidden{display:none}
 </style>
 </head>
 <body>
-<h1>Haul Ledger</h1>
-<div class="nav">
-  <button id="nav-dash" class="active" onclick="show('dash')">Dashboard</button>
-  <button id="nav-block" onclick="show('block')">Add Block</button>
-  <button id="nav-exp" onclick="show('exp')">Add Expense</button>
-</div>
+<header><img id="logo" src="icon.png.PNG" alt="" onerror="this.style.display='none'"><h1>Haul Ledger</h1></header>
 
-<!-- DASHBOARD -->
-<div id="dash">
-  <div class="weeknav">
-    <button onclick="changeWeek(-1)">&#8249;</button>
-    <div id="weekLabel" style="font-weight:600"></div>
-    <button onclick="changeWeek(1)">&#8250;</button>
-  </div>
-  <div class="card"><div class="label">Total profit this week</div><div class="big" id="profit">$0.00</div></div>
-  <div class="card"><div class="label">Arriving in your account</div><div class="big" id="arriving">$0.00</div><div class="label" id="payday"></div></div>
-  <div class="card">
-    <div class="label">Weekly profit target</div>
-    <input type="number" id="target" placeholder="Set your target, e.g. 1500" oninput="saveTarget()">
-    <div class="bar"><div id="targetBar" style="width:0%"></div></div>
-    <div class="label" id="targetText"></div>
-  </div>
-  <div class="card">
-    <div class="row"><span>Blocks</span><b id="nBlocks">0</b></div>
-    <div class="row"><span>Paid miles</span><b id="paidMiles">0</b></div>
-    <div class="row"><span>Deadhead miles</span><b id="deadMiles">0</b></div>
-    <div class="row"><span>Profit per mile (all miles)</span><b id="ppm">$0.00</b></div>
-  </div>
-  <h2>Income</h2>
-  <div class="card" id="blockList"></div>
-  <h2>Expenses</h2>
-  <div class="card" id="expList"></div>
-  <h2>By category</h2>
-  <div class="card" id="catList"></div>
-</div>
+<section id="dash">
+<div class="seg"><button id="mWeek" class="on" onclick="setMode('week')">This Week</button><button id="mMonth" onclick="setMode('month')">This Month</button></div>
+<div class="pnav"><button onclick="move(-1)">&#8249;</button><span id="plabel"></span><button onclick="move(1)">&#8250;</button></div>
+<div id="dbody"></div>
+</section>
 
-<!-- ADD BLOCK -->
-<div id="block" class="hidden">
-  <div class="card">
-    <label class="label">Block ID</label>
-    <input id="bId" placeholder="e.g. 1136CN29Q">
-    <label class="label">Delivery date (decides the pay week)</label>
-    <input id="bDate" type="date">
-    <label class="label">Paid miles</label>
-    <input id="bMiles" type="number" inputmode="decimal" placeholder="150">
-    <label class="label">Deadhead miles (optional)</label>
-    <input id="bDead" type="number" inputmode="decimal" placeholder="0">
-    <label class="label">Payout ($)</label>
-    <input id="bPay" type="number" inputmode="decimal" placeholder="928">
-    <button class="btn" onclick="addBlock()">Save Block</button>
-  </div>
-</div>
+<section id="block" class="hidden"><div class="card">
+<div class="label" id="bTitle">New block</div>
+<label class="label">Block ID</label><input id="bId" placeholder="e.g. 1136CN29Q">
+<label class="label">Start date</label><input id="bStart" type="date">
+<label class="label">Delivery date (decides the pay week)</label><input id="bDate" type="date">
+<label class="label">Paid miles</label><input id="bMiles" type="number" inputmode="decimal" placeholder="150">
+<label class="label">Deadhead miles (empty miles to pickup)</label><input id="bDead" type="number" inputmode="decimal" placeholder="0">
+<label class="label">Payout ($)</label><input id="bPay" type="number" inputmode="decimal" placeholder="928">
+<button class="btn" id="bBtn" onclick="saveBlock()">Save Block</button>
+<button class="btn alt hidden" id="bCancel" onclick="cancelEdit()">Cancel</button>
+</div></section>
 
-<!-- ADD EXPENSE -->
-<div id="exp" class="hidden">
-  <div class="card">
-    <label class="label">Category</label>
-    <select id="eCat">
-      <option>Diesel</option><option>Food</option><option>Tolls</option><option>Maintenance</option>
-      <option>Insurance</option><option>Truck payment</option><option>Parking</option><option>Other</option>
-    </select>
-    <label class="label">Date</label>
-    <input id="eDate" type="date">
-    <label class="label">Amount ($)</label>
-    <input id="eAmt" type="number" inputmode="decimal" placeholder="85.50">
-    <label class="label">Paid how</label>
-    <select id="ePaid">
-      <option>Out of pocket (cash or debit)</option>
-      <option>Fuel card (deducted from Friday pay)</option>
-    </select>
-    <label class="label">Note (optional)</label>
-    <input id="eNote" placeholder="e.g. Love's, Flagstaff">
-    <button class="btn" onclick="addExpense()">Save Expense</button>
-  </div>
-</div>
+<section id="exp" class="hidden"><div class="card">
+<div class="label" id="eTitle">New expense</div>
+<label class="label">Category</label><select id="eCat" onchange="catChange()"><option>Diesel</option><option>Food</option><option>Tolls</option><option>Maintenance</option><option>Parking</option><option>Other</option></select>
+<label class="label">Date</label><input id="eDate" type="date">
+<label class="label">Total amount ($)</label><input id="eAmt" type="number" inputmode="decimal" placeholder="85.50" oninput="calcPpg()">
+<div id="gRow"><label class="label">Gallons (optional)</label><input id="eGal" type="number" inputmode="decimal" placeholder="42.5" oninput="calcPpg()"><div class="label" id="ppg"></div></div>
+<label class="label">Paid how</label><select id="ePaid"><option>Out of pocket (cash or debit)</option><option>Fuel card (taken from Friday pay)</option></select>
+<label class="label">Note (optional)</label><input id="eNote" placeholder="e.g. Love's, Flagstaff">
+<button class="btn" id="eBtn" onclick="saveExp()">Save Expense</button>
+<button class="btn alt hidden" id="eCancel" onclick="cancelEdit()">Cancel</button>
+</div></section>
+
+<section id="more" class="hidden">
+<h2>Weekly profit target</h2>
+<div class="card"><input id="tgtIn" type="number" inputmode="decimal" placeholder="e.g. 1500" oninput="saveTarget()"></div>
+<h2>Company fees</h2><div class="card"><label class="label">Company percentage taken from block payouts (%)</label><input id="feeIn" type="number" inputmode="decimal" placeholder="12" oninput="saveFees()"><label class="label">ELD device fee per week ($)</label><input id="eldIn" type="number" inputmode="decimal" placeholder="45" oninput="saveFees()"><div class="label">The percentage comes off block payouts only. The ELD fee is charged in weeks that have at least one block.</div></div><h2>Fixed costs</h2>
+<div class="card"><div class="label">Enter each one once, like insurance or your truck payment. The app spreads them across your weeks.</div><div id="fixList"></div>
+<input id="fName" placeholder="Name, e.g. Insurance"><input id="fAmt" type="number" inputmode="decimal" placeholder="Amount ($)"><select id="fFreq"><option value="month">per month</option><option value="week">per week</option><option value="year">per year</option></select><button class="btn" onclick="addFixed()">Add fixed cost</button></div>
+<h2>Truck and maintenance</h2>
+<div class="card"><label class="label">Odometer now (miles)</label><input id="odoIn" type="number" inputmode="decimal" oninput="saveOdo()"><div class="label">Each new block adds its paid and deadhead miles to this automatically.</div></div>
+<div class="card"><div id="svcList"></div>
+<input id="sName" placeholder="Service, e.g. Oil change"><input id="sEvery" type="number" inputmode="decimal" placeholder="Every how many miles"><input id="sLast" type="number" inputmode="decimal" placeholder="Odometer at last service"><button class="btn" onclick="addService()">Add service</button></div>
+<h2>Backup</h2>
+<div class="card"><button class="btn" onclick="exportData()">Save backup file</button><button class="btn alt" onclick="copyData()">Copy backup text</button><div class="label">Restore from pasted backup text</div><textarea id="impTxt" rows="3" style="width:100%;padding:10px;margin:6px 0 8px;border-radius:12px;border:1px solid #2a3441;background:#1b232d;color:#eef2f6"></textarea><button class="btn alt" onclick="restoreText()">Restore from text</button><div class="label">Or restore from a backup file</div><input id="imp" type="file" accept=".json,application/json" onchange="importData(this)"></div>
+</section>
+
+<nav class="tabs">
+<button id="t-dash" class="on" onclick="show('dash')">Dashboard</button>
+<button id="t-block" onclick="show('block')">Add Block</button>
+<button id="t-exp" onclick="show('exp')">Add Expense</button>
+<button id="t-more" onclick="show('more')">More</button>
+</nav>
 
 <script>
-// ---------- storage ----------
-let blocks = JSON.parse(localStorage.getItem('hl_blocks') || '[]');
-let expenses = JSON.parse(localStorage.getItem('hl_expenses') || '[]');
-let target = parseFloat(localStorage.getItem('hl_target') || '0');
-let weekOffset = 0;
-function save() {
-  localStorage.setItem('hl_blocks', JSON.stringify(blocks));
-  localStorage.setItem('hl_expenses', JSON.stringify(expenses));
+function $(id){return document.getElementById(id)}
+function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var blocks=ld('hl_blocks',[]),expenses=ld('hl_expenses',[]),target=+ld('hl_target',0)||0,fixed=ld('hl_fixed',[]),services=ld('hl_services',[]),odo=+ld('hl_odo',0)||0,feeRate=+ld('hl_fee',12),eldWk=+ld('hl_eld',45);
+var mode='week',offset=0,editB=-1,editE=-1;
+function saveAll(){sv('hl_blocks',blocks);sv('hl_expenses',expenses);sv('hl_target',target);sv('hl_fixed',fixed);sv('hl_services',services);sv('hl_odo',odo);sv('hl_fee',feeRate);sv('hl_eld',eldWk)}
+function esc(s){return String(s==null?'':s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;')}
+function sum(a,k){return a.reduce(function(s,x){return s+(+x[k]||0)},0)}
+function money(n){return '$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function signed(n){return (n<0?'-':'+')+money(n)}
+function num(n){return Math.round(n).toLocaleString('en-US')}
+function pd(s){var p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmt(d){return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}
+function wstart(d){var x=new Date(d);x.setDate(x.getDate()-x.getDay());x.setHours(0,0,0,0);return x}
+function r(a,b){return '<div class="row"><span>'+a+'</span><b>'+b+'</b></div>'}
+
+// Pay week runs Sunday to Saturday and is decided by the delivery date.
+function periodAt(m,off){
+ var now=new Date(),s,e;
+ if(m==='week'){s=wstart(now);s.setDate(s.getDate()+off*7);e=new Date(s);e.setDate(e.getDate()+6);return {s:s,e:e,label:fmt(s)+' - '+fmt(e),short:fmt(s)}}
+ s=new Date(now.getFullYear(),now.getMonth()+off,1);e=new Date(s.getFullYear(),s.getMonth()+1,0);
+ return {s:s,e:e,label:s.toLocaleDateString('en-US',{month:'long',year:'numeric'}),short:s.toLocaleDateString('en-US',{month:'short'})}
 }
-function saveTarget() {
-  target = parseFloat(document.getElementById('target').value) || 0;
-  localStorage.setItem('hl_target', target);
-  render();
-}
+function jumpTo(ds){var d=pd(ds),n=new Date();offset=mode==='week'?Math.round((wstart(d)-wstart(n))/604800000):(d.getFullYear()-n.getFullYear())*12+d.getMonth()-n.getMonth()}
+function weeklyFixed(){return fixed.reduce(function(s,f){var a=+f.amt||0;return s+(f.freq==='week'?a:f.freq==='year'?a/52:a*12/52)},0)}
 
-// ---------- helpers ----------
-const money = n => '$' + Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-function parseDate(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
-function fmt(d) { return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
-function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-// Pay week runs Sunday to Saturday
-function weekStart(d) { const x = new Date(d); x.setDate(x.getDate() - x.getDay()); x.setHours(0, 0, 0, 0); return x; }
-function currentWeekStart() { const s = weekStart(new Date()); s.setDate(s.getDate() + weekOffset * 7); return s; }
-
-// ---------- navigation ----------
-function show(which) {
-  ['dash', 'block', 'exp'].forEach(id => {
-    document.getElementById(id).classList.toggle('hidden', id !== which);
-    document.getElementById('nav-' + (id === 'dash' ? 'dash' : id)).classList.toggle('active', id === which);
-  });
-  if (which === 'dash') render();
-}
-function changeWeek(n) { weekOffset += n; render(); }
-
-// ---------- add / delete ----------
-function addBlock() {
-  const b = {
-    id: document.getElementById('bId').value.trim(),
-    date: document.getElementById('bDate').value,
-    miles: parseFloat(document.getElementById('bMiles').value) || 0,
-    dead: parseFloat(document.getElementById('bDead').value) || 0,
-    pay: parseFloat(document.getElementById('bPay').value) || 0
-  };
-  if (!b.id || !b.date || !b.pay) { alert('Please fill in Block ID, delivery date and payout.'); return; }
-  blocks.push(b); save();
-  ['bId', 'bDate', 'bMiles', 'bDead', 'bPay'].forEach(i => document.getElementById(i).value = '');
-  weekOffset = 0; show('dash');
-}
-function addExpense() {
-  const e = {
-    cat: document.getElementById('eCat').value,
-    date: document.getElementById('eDate').value,
-    amt: parseFloat(document.getElementById('eAmt').value) || 0,
-    card: document.getElementById('ePaid').selectedIndex === 1,
-    note: document.getElementById('eNote').value.trim()
-  };
-  if (!e.date || !e.amt) { alert('Please fill in date and amount.'); return; }
-  expenses.push(e); save();
-  ['eDate', 'eAmt', 'eNote'].forEach(i => document.getElementById(i).value = '');
-  weekOffset = 0; show('dash');
-}
-function delBlock(i) { if (confirm('Delete this block?')) { blocks.splice(i, 1); save(); render(); } }
-function delExp(i) { if (confirm('Delete this expense?')) { expenses.splice(i, 1); save(); render(); } }
-
-// ---------- dashboard ----------
-function render() {
-  const start = currentWeekStart();
-  const end = new Date(start); end.setDate(end.getDate() + 6);
-  const payday = new Date(end); payday.setDate(payday.getDate() + 6); // Friday after the week closes
-  document.getElementById('weekLabel').textContent = fmt(start) + ' - ' + fmt(end);
-  document.getElementById('payday').textContent = 'Payday: Friday ' + fmt(payday);
-
-  const inWeek = d => { const x = parseDate(d); return x >= start && x <= end; };
-  const wb = blocks.map((b, i) => ({ ...b, i })).filter(b => inWeek(b.date));
-  const we = expenses.map((e, i) => ({ ...e, i })).filter(e => inWeek(e.date));
-
-  const income = wb.reduce((s, b) => s + b.pay, 0);
-  const spent = we.reduce((s, e) => s + e.amt, 0);
-  const cardTotal = we.filter(e => e.card).reduce((s, e) => s + e.amt, 0);
-  const profit = income - spent;
-  const arriving = income - cardTotal;
-  const paid = wb.reduce((s, b) => s + b.miles, 0);
-  const dead = wb.reduce((s, b) => s + b.dead, 0);
-
-  const p = document.getElementById('profit');
-  p.textContent = (profit < 0 ? '-' : '+') + money(profit);
-  p.className = 'big ' + (profit < 0 ? 'red' : 'green');
-  document.getElementById('arriving').textContent = money(arriving);
-  document.getElementById('nBlocks').textContent = wb.length;
-  document.getElementById('paidMiles').textContent = paid;
-  document.getElementById('deadMiles').textContent = dead;
-  document.getElementById('ppm').textContent = (paid + dead) ? (profit < 0 ? '-' : '') + money(profit / (paid + dead)) : '$0.00';
-
-  document.getElementById('target').value = target || '';
-  const pct = target ? Math.max(0, Math.min(100, profit / target * 100)) : 0;
-  document.getElementById('targetBar').style.width = pct + '%';
-  document.getElementById('targetText').textContent = target
-    ? (profit >= target ? 'Target reached. ' + money(profit - target) + ' ahead.' : money(target - profit) + ' to go.')
-    : '';
-
-  document.getElementById('blockList').innerHTML = wb.length ? wb.map(b =>
-    '<div class="row"><span>' + b.id + '<br><span class="label">' + fmt(parseDate(b.date)) + ' - ' + b.miles + ' mi</span></span>' +
-    '<span><b class="green">+' + money(b.pay) + '</b> <button class="small-btn" onclick="delBlock(' + b.i + ')">delete</button></span></div>'
-  ).join('') : '<div class="label">No blocks this week yet.</div>';
-
-  document.getElementById('expList').innerHTML = we.length ? we.map(e =>
-    '<div class="row"><span>' + e.cat + (e.card ? ' (fuel card)' : '') + '<br><span class="label">' + fmt(parseDate(e.date)) + (e.note ? ' - ' + e.note : '') + '</span></span>' +
-    '<span><b class="red">-' + money(e.amt) + '</b> <button class="small-btn" onclick="delExp(' + e.i + ')">delete</button></span></div>'
-  ).join('') : '<div class="label">No expenses this week yet.</div>';
-
-  const cats = {};
-  we.forEach(e => cats[e.cat] = (cats[e.cat] || 0) + e.amt);
-  document.getElementById('catList').innerHTML = Object.keys(cats).length ? Object.keys(cats).map(c =>
-    '<div class="row"><span>' + c + '</span><b class="red">-' + money(cats[c]) + '</b></div>'
-  ).join('') : '<div class="label">Nothing yet.</div>';
+function summarize(p){
+ var inP=function(d){var x=pd(d);return x>=p.s&&x<=p.e},bl=[],ex=[];
+ blocks.forEach(function(b,i){if(inP(b.date))bl.push(Object.assign({i:i},b))});
+ expenses.forEach(function(e,i){if(inP(e.date))ex.push(Object.assign({i:i},e))});
+ var days=Math.round((p.e-p.s)/86400000)+1,income=sum(bl,'pay'),spent=sum(ex,'amt'),fx=weeklyFixed()*days/7,fee=income*feeRate/100,eld=bl.length?eldWk*days/7:0;
+ var card=sum(ex.filter(function(e){return e.card}),'amt'),diesel=ex.filter(function(e){return e.cat==='Diesel'});
+ return {bl:bl,ex:ex,income:income,spent:spent,fx:fx,fee:fee,eld:eld,profit:income-fee-eld-spent-fx,arriving:income-fee-eld-card,paid:sum(bl,'miles'),dead:sum(bl,'dead'),fuel:sum(diesel,'amt'),gal:sum(diesel,'gal'),days:days}
 }
 
-// ---------- start ----------
-const today = iso(new Date());
-document.getElementById('bDate').value = today;
-document.getElementById('eDate').value = today;
-render();
+// Fuel bought on or between a block's start and delivery dates is charged to that block (split by miles if two overlap). Fuel outside any block stays a general cost.
+function allocate(){
+ var per=blocks.map(function(){return 0}),un={};
+ expenses.forEach(function(e,ei){
+  if(e.cat!=='Diesel')return;
+  var d=pd(e.date),hits=[];
+  blocks.forEach(function(b,bi){if(d>=pd(b.start||b.date)&&d<=pd(b.date))hits.push(bi)});
+  if(!hits.length){un[ei]=true;return}
+  var w=hits.map(function(bi){return (+blocks[bi].miles||0)+(+blocks[bi].dead||0)||1}),tw=w.reduce(function(a,b){return a+b},0);
+  hits.forEach(function(bi,k){per[bi]+=e.amt*w[k]/tw});
+ });
+ return {per:per,un:un}
+}
+
+function render(){
+ var p=periodAt(mode,offset),S=summarize(p),P=summarize(periodAt(mode,offset-1)),A=allocate(),h='',cmp='';
+ $('plabel').textContent=p.label;
+ if(P.bl.length||P.ex.length){var dd=S.profit-P.profit;cmp='<div class="label">'+(dd<0?'Down ':'Up ')+money(dd)+' vs last '+mode+'</div>'}
+ h+='<div class="card hero'+(S.profit<0?' neg':'')+'"><div class="label">Net Profit</div><div class="big">'+signed(S.profit)+'</div>'+cmp+'</div>';
+ h+='<div class="grid2"><div class="card"><div class="label">Revenue</div><div class="mid green">'+signed(S.income)+'</div></div><div class="card"><div class="label">Expenses</div><div class="mid red">-'+money(S.spent+S.fx+S.fee+S.eld)+'</div></div></div>';
+ h+='<div class="card"><div class="label">'+(mode==='week'?'Arriving in your account':'Landed in your account')+'</div><div class="big">'+money(S.arriving)+'</div><div class="label">'+(mode==='week'?'Payday: Friday '+fmt(new Date(p.e.getFullYear(),p.e.getMonth(),p.e.getDate()+6)):'After company fee, ELD and fuel card')+'</div></div>';
+ h+='<div class="grid2"><button class="btn" onclick="goBlock()">+ Add Block</button><button class="btn alt" onclick="goExp()">+ Add Expense</button></div>';
+ var tg=target*S.days/7;
+ h+='<div class="card"><div class="label">Profit target</div>';
+ if(tg>0){
+  var pc=Math.max(0,Math.min(100,S.profit/tg*100)),ok=S.profit>=tg;
+  h+='<div class="big '+(ok?'green':'yel')+'">'+Math.round(Math.max(0,S.profit)/tg*100)+'%</div><div class="bar"><div style="width:'+pc+'%;background:'+(ok?'var(--green)':'var(--yel)')+'"></div></div><div class="label">'+(ok?money(S.profit-tg)+' ahead of target':money(tg-S.profit)+' to go of '+money(tg))+'</div>';
+ }else h+='<div class="label">Set your weekly target in the More tab.</div>';
+ h+='</div>';
+ var tm=S.paid+S.dead,fuelOn=0,fuelGen=0;
+ S.ex.forEach(function(e){if(e.cat==='Diesel'){if(A.un[e.i])fuelGen+=e.amt;else fuelOn+=e.amt}});
+ h+='<div class="card">'+r('Blocks',S.bl.length)+(S.fee+S.eld>0?r('Company fee ('+feeRate+'%)','-'+money(S.fee))+r('ELD device','-'+money(S.eld)):'')+r('Paid miles',num(S.paid))+r('Deadhead miles',num(S.dead))+(tm?r('Cost per mile (all miles)',money((S.spent+S.fx+S.fee+S.eld)/tm))+r('Profit per mile (all miles)',signed(S.profit/tm)):'')+(S.gal>0&&tm?r('Average MPG (from fuel logged)',(tm/S.gal).toFixed(1)):'')+(S.fuel>0?r('Fuel on blocks',money(fuelOn))+r('Fuel between blocks',money(fuelGen)):'')+'</div>';
+ var hs=[];
+ for(var k=5;k>=0;k--){var pp=periodAt(mode,offset-k);hs.push({l:pp.short,v:summarize(pp).profit})}
+ var mx=Math.max.apply(null,hs.map(function(x){return Math.abs(x.v)}).concat([1]));
+ h+='<h2>Profit trend, last 6 '+(mode==='week'?'weeks':'months')+'</h2><div class="card"><div class="chart">'+hs.map(function(x){return '<div class="col"><div class="bw"><div style="height:'+Math.max(4,Math.abs(x.v)/mx*92)+'px;background:'+(x.v<0?'var(--red)':'var(--green)')+'"></div></div><div class="cl">'+x.l+'</div></div>'}).join('')+'</div></div>';
+ h+='<h2>Income</h2><div class="card">';
+ if(!S.bl.length)h+='<div class="label">No blocks in this '+mode+' yet.</div>';
+ S.bl.forEach(function(b){
+  var f=A.per[b.i],pf=S.fuel>0?Math.round(f/S.fuel*100)+'% of fuel':'';
+  h+='<div class="item"><div class="top"><span>'+esc(b.id)+'</span><b class="green">+'+money(b.pay)+'</b></div><div class="sub">'+fmt(pd(b.date))+' &middot; '+num(b.miles)+' mi'+(b.dead?' (+'+num(b.dead)+' empty)':'')+(b.miles?' &middot; '+money(b.pay/b.miles)+'/mi':'')+'</div><div class="sub">Fuel '+money(f)+(pf?' ('+pf+')':'')+' &middot; After fee and fuel <b class="'+(b.pay*(1-feeRate/100)-f<0?'red':'green')+'">'+signed(b.pay*(1-feeRate/100)-f)+'</b></div><div class="acts"><button onclick="editBlock('+b.i+')">edit</button><button class="del" onclick="delBlock('+b.i+')">delete</button></div></div>';
+ });
+ h+='</div><h2>Expenses</h2><div class="card">';
+ if(!S.ex.length)h+='<div class="label">No expenses in this '+mode+' yet.</div>';
+ S.ex.slice().sort(function(a,b){return a.date<b.date?1:-1}).forEach(function(e){
+  h+='<div class="item"><div class="top"><span>'+esc(e.cat)+(e.card?' (fuel card)':'')+'</span><b class="red">-'+money(e.amt)+'</b></div><div class="sub">'+fmt(pd(e.date))+(e.gal?' &middot; '+e.gal+' gal &middot; '+money(e.amt/e.gal)+'/gal':'')+(e.note?' &middot; '+esc(e.note):'')+'</div><div class="acts"><button onclick="editExp('+e.i+')">edit</button><button class="del" onclick="delExp('+e.i+')">delete</button></div></div>';
+ });
+ var cats={};
+ S.ex.forEach(function(e){cats[e.cat]=(cats[e.cat]||0)+e.amt});
+ if(S.fx>0)cats['Fixed costs']=S.fx;if(S.fee>0)cats['Company fee ('+feeRate+'%)']=S.fee;if(S.eld>0)cats['ELD device']=S.eld;
+ var keys=Object.keys(cats),col=['#0a9dff','#30d158','#ffd60a','#bf5af2','#ff9f0a','#64d2ff','#ff453a'],tot=keys.reduce(function(s,k){return s+cats[k]},0);
+ h+='</div><h2>Where the money went</h2><div class="card">';
+ if(!keys.length)h+='<div class="label">Nothing yet.</div>';
+ keys.forEach(function(k,i){h+='<div class="item"><div class="top"><span>'+esc(k)+'</span><b class="red">-'+money(cats[k])+'</b></div><div class="bar"><div style="width:'+(cats[k]/tot*100)+'%;background:'+col[i%col.length]+'"></div></div></div>'});
+ h+='</div>';
+ $('dbody').innerHTML=h;
+}
+
+function setMode(m){mode=m;offset=0;$('mWeek').className=m==='week'?'on':'';$('mMonth').className=m==='month'?'on':'';render()}
+function move(n){offset+=n;render()}
+function goBlock(){show('block')}
+function goExp(){show('exp')}
+function show(t){
+ if(t!=='block'&&editB>=0)resetBlock();
+ if(t!=='exp'&&editE>=0)resetExp();
+ if(t==='block'&&editB<0)resetBlock();
+ if(t==='exp'&&editE<0)resetExp();
+ ['dash','block','exp','more'].forEach(function(id){$(id).className=id===t?'':'hidden';$('t-'+id).className=id===t?'on':''});
+ if(t==='dash')render();
+ if(t==='more')renderMore();
+ window.scrollTo(0,0);
+}
+function cancelEdit(){resetBlock();resetExp();show('dash')}
+
+// ---------- blocks ----------
+function resetBlock(){editB=-1;['bId','bMiles','bDead','bPay'].forEach(function(i){$(i).value=''});$('bStart').value=iso(new Date());$('bDate').value=iso(new Date());$('bTitle').textContent='New block';$('bBtn').textContent='Save Block';$('bCancel').className='btn alt hidden'}
+function saveBlock(){
+ var b={id:$('bId').value.trim(),date:$('bDate').value,start:$('bStart').value||$('bDate').value,miles:parseFloat($('bMiles').value)||0,dead:parseFloat($('bDead').value)||0,pay:parseFloat($('bPay').value)||0};
+ if(!b.id||!b.date||!b.pay){alert('Please fill in Block ID, delivery date and payout.');return}
+ if(b.start>b.date)b.start=b.date;
+ if(editB>=0)blocks[editB]=b;else{blocks.push(b);odo+=b.miles+b.dead}
+ saveAll();jumpTo(b.date);resetBlock();show('dash');
+}
+function editBlock(i){var b=blocks[i];editB=i;show('block');$('bId').value=b.id;$('bStart').value=b.start||b.date;$('bDate').value=b.date;$('bMiles').value=b.miles||'';$('bDead').value=b.dead||'';$('bPay').value=b.pay;$('bTitle').textContent='Edit block';$('bBtn').textContent='Update Block';$('bCancel').className='btn alt'}
+function delBlock(i){if(confirm('Delete this block?')){blocks.splice(i,1);saveAll();render()}}
+
+// ---------- expenses ----------
+function resetExp(){editE=-1;['eAmt','eGal','eNote'].forEach(function(i){$(i).value=''});$('eDate').value=iso(new Date());$('eCat').selectedIndex=0;$('ePaid').selectedIndex=0;$('ppg').textContent='';$('eTitle').textContent='New expense';$('eBtn').textContent='Save Expense';$('eCancel').className='btn alt hidden';catChange()}
+function catChange(){$('gRow').style.display=$('eCat').value==='Diesel'?'':'none'}
+function calcPpg(){var a=parseFloat($('eAmt').value),g=parseFloat($('eGal').value);$('ppg').textContent=a>0&&g>0?money(a/g)+' per gallon':''}
+function saveExp(){
+ var e={cat:$('eCat').value,date:$('eDate').value,amt:parseFloat($('eAmt').value)||0,card:$('ePaid').selectedIndex===1,note:$('eNote').value.trim()};
+ if(e.cat==='Diesel')e.gal=parseFloat($('eGal').value)||0;
+ if(!e.date||!e.amt){alert('Please fill in date and amount.');return}
+ if(editE>=0)expenses[editE]=e;else expenses.push(e);
+ saveAll();jumpTo(e.date);resetExp();show('dash');
+}
+function editExp(i){
+ var e=expenses[i],sel=$('eCat');editE=i;show('exp');
+ if([].slice.call(sel.options).map(function(o){return o.value}).indexOf(e.cat)<0)sel.add(new Option(e.cat));
+ sel.value=e.cat;catChange();$('eDate').value=e.date;$('eAmt').value=e.amt;$('eGal').value=e.gal||'';$('ePaid').selectedIndex=e.card?1:0;$('eNote').value=e.note||'';calcPpg();
+ $('eTitle').textContent='Edit expense';$('eBtn').textContent='Update Expense';$('eCancel').className='btn alt';
+}
+function delExp(i){if(confirm('Delete this expense?')){expenses.splice(i,1);saveAll();render()}}
+
+// ---------- more: target, fixed costs, truck, backup ----------
+function renderMore(){
+ $('tgtIn').value=target||'';$('feeIn').value=feeRate;$('eldIn').value=eldWk;$('odoIn').value=odo||'';
+ $('fixList').innerHTML=fixed.map(function(f,i){return '<div class="row"><span>'+esc(f.name)+'<br><span class="label">'+money(f.amt)+' per '+f.freq+' &middot; about '+money(f.freq==='week'?f.amt:f.freq==='year'?f.amt/52:f.amt*12/52)+' a week</span></span><button class="rm" onclick="delFixed('+i+')">remove</button></div>'}).join('')||'<div class="label">None yet.</div>';
+ $('svcList').innerHTML=services.map(function(s,i){
+  var left=s.last+s.every-odo,cl=left<0?'red':left<=500?'yel':'green',t=left<0?'Overdue by '+num(-left)+' mi':'Due in '+num(left)+' mi';
+  return '<div class="row"><span>'+esc(s.name)+'<br><span class="label">every '+num(s.every)+' mi &middot; last at '+num(s.last)+'</span></span><span style="text-align:right"><b class="'+cl+'">'+t+'</b><br><button class="rm" style="color:var(--blue)" onclick="doneSvc('+i+')">done</button><button class="rm" onclick="delSvc('+i+')">remove</button></span></div>';
+ }).join('')||'<div class="label">No services yet.</div>';
+}
+function saveFees(){feeRate=parseFloat($('feeIn').value)||0;eldWk=parseFloat($('eldIn').value)||0;saveAll()}function saveTarget(){target=parseFloat($('tgtIn').value)||0;saveAll()}
+function saveOdo(){odo=parseFloat($('odoIn').value)||0;saveAll()}
+function addFixed(){
+ var n=$('fName').value.trim(),a=parseFloat($('fAmt').value);
+ if(!n||!(a>0)){alert('Enter a name and an amount.');return}
+ fixed.push({name:n,amt:a,freq:$('fFreq').value});$('fName').value='';$('fAmt').value='';saveAll();renderMore();
+}
+function delFixed(i){if(confirm('Remove this fixed cost?')){fixed.splice(i,1);saveAll();renderMore()}}
+function addService(){
+ var n=$('sName').value.trim(),ev=parseFloat($('sEvery').value),la=parseFloat($('sLast').value);
+ if(!n||!(ev>0)){alert('Enter a service name and how many miles between services.');return}
+ services.push({name:n,every:ev,last:isNaN(la)?odo:la});$('sName').value='';$('sEvery').value='';$('sLast').value='';saveAll();renderMore();
+}
+function doneSvc(i){
+ var c=prompt('Cost of this service in dollars (leave empty to skip logging a cost)');
+ if(c===null)return;
+ services[i].last=odo;
+ var a=parseFloat(c);
+ if(a>0)expenses.push({cat:'Maintenance',date:iso(new Date()),amt:a,card:false,note:services[i].name});
+ saveAll();renderMore();
+}
+function delSvc(i){if(confirm('Remove this service?')){services.splice(i,1);saveAll();renderMore()}}
+function backup(){return JSON.stringify({app:'haul-ledger',blocks:blocks,expenses:expenses,target:target,fixed:fixed,services:services,odo:odo,fee:feeRate,eld:eldWk})}
+function exportData(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='haul-ledger-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove()}
+function copyData(){
+ if(navigator.clipboard){navigator.clipboard.writeText(backup()).then(function(){alert('Backup copied. Paste it into Notes to keep it safe.')},function(){alert('Could not copy. Use Save backup file instead.')})}
+ else alert('Copy is not available here. Use Save backup file instead.');
+}
+function restoreText(){applyBackup($('impTxt').value)}function applyBackup(txt){try{var d=JSON.parse(txt);if(!confirm('Replace everything in the app with this backup?'))return;blocks=d.blocks||[];expenses=d.expenses||[];target=+d.target||0;fixed=d.fixed||[];services=d.services||[];odo=+d.odo||0;feeRate=d.fee==null?12:+d.fee;eldWk=d.eld==null?45:+d.eld;saveAll();renderMore();alert('Backup loaded.')}catch(e){alert('That backup could not be read.')}}function importData(inp){
+ var f=inp.files[0];if(!f)return;
+ var rd=new FileReader();
+ rd.onload=function(){
+  try{
+   var d=JSON.parse(rd.result);
+   if(!confirm('Replace everything in the app with this backup?'))return;
+   blocks=d.blocks||[];expenses=d.expenses||[];target=+d.target||0;fixed=d.fixed||[];services=d.services||[];odo=+d.odo||0;feeRate=d.fee==null?12:+d.fee;eldWk=d.eld==null?45:+d.eld;
+   saveAll();renderMore();alert('Backup loaded.');
+  }catch(e){alert('That file could not be read.')}
+ };
+ rd.readAsText(f);
+}
+
+resetBlock();resetExp();show('dash');
 </script>
 </body>
 </html>
