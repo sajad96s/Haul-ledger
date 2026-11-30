@@ -37,6 +37,9 @@ h2{font-size:13px;margin:22px 0 8px;color:var(--mut);text-transform:uppercase;le
 input,select{width:100%;padding:12px;margin:6px 0 12px;border-radius:12px;border:1px solid #2a3441;background:#1b232d;color:var(--tx);font-size:16px}
 .btn{width:100%;padding:14px;border:none;border-radius:14px;background:var(--blue);color:#fff;font-size:17px;font-weight:600;margin:4px 0 8px}
 .btn.alt{background:#1b232d;color:var(--tx)}
+.btn.scan{background:#12324a;color:#8fd3ff;border:1px dashed #2b6a95}
+.scanmsg{font-size:13px;margin:0 0 12px;min-height:0}
+.scanmsg:empty{display:none}
 .bar{height:12px;background:#1b232d;border-radius:6px;overflow:hidden;margin-top:8px}
 .bar div{height:100%;border-radius:6px}
 .item{padding:12px 0;border-bottom:1px solid var(--line)}
@@ -69,6 +72,9 @@ input,select{width:100%;padding:12px;margin:6px 0 12px;border-radius:12px;border
 
 <section id="block" class="hidden"><div class="card">
 <div class="label" id="bTitle">New block</div>
+<button class="btn scan" onclick="$('bFile').click()">Scan Relay screenshot</button>
+<input id="bFile" type="file" accept="image/*" class="hidden" onchange="scanBlock(this)">
+<div class="scanmsg" id="bScan"></div>
 <label class="label">Block ID</label><input id="bId" placeholder="e.g. 1136CN29Q">
 <label class="label">Start date</label><input id="bStart" type="date">
 <label class="label">Delivery date (decides the pay week)</label><input id="bDate" type="date">
@@ -81,6 +87,9 @@ input,select{width:100%;padding:12px;margin:6px 0 12px;border-radius:12px;border
 
 <section id="exp" class="hidden"><div class="card">
 <div class="label" id="eTitle">New expense</div>
+<button class="btn scan" onclick="$('eFile').click()">Scan receipt</button>
+<input id="eFile" type="file" accept="image/*" class="hidden" onchange="scanReceipt(this)">
+<div class="scanmsg" id="eScan"></div>
 <label class="label">Category</label><select id="eCat" onchange="catChange()"><option>Diesel</option><option>Food</option><option>Tolls</option><option>Maintenance</option><option>Parking</option><option>Other</option></select>
 <label class="label">Date</label><input id="eDate" type="date">
 <label class="label">Total amount ($)</label><input id="eAmt" type="number" inputmode="decimal" placeholder="85.50" oninput="calcPpg()">
@@ -224,7 +233,7 @@ function show(t){
 function cancelEdit(){resetBlock();resetExp();show('dash')}
 
 // ---------- blocks ----------
-function resetBlock(){editB=-1;['bId','bMiles','bDead','bPay'].forEach(function(i){$(i).value=''});$('bStart').value=iso(new Date());$('bDate').value=iso(new Date());$('bTitle').textContent='New block';$('bBtn').textContent='Save Block';$('bCancel').className='btn alt hidden'}
+function resetBlock(){editB=-1;['bId','bMiles','bDead','bPay'].forEach(function(i){$(i).value=''});$('bStart').value=iso(new Date());$('bDate').value=iso(new Date());$('bTitle').textContent='New block';$('bBtn').textContent='Save Block';$('bCancel').className='btn alt hidden';$('bScan').textContent=''}
 function saveBlock(){
  var b={id:$('bId').value.trim(),date:$('bDate').value,start:$('bStart').value||$('bDate').value,miles:parseFloat($('bMiles').value)||0,dead:parseFloat($('bDead').value)||0,pay:parseFloat($('bPay').value)||0};
  if(!b.id||!b.date||!b.pay){alert('Please fill in Block ID, delivery date and payout.');return}
@@ -236,7 +245,7 @@ function editBlock(i){var b=blocks[i];editB=i;show('block');$('bId').value=b.id;
 function delBlock(i){if(confirm('Delete this block?')){blocks.splice(i,1);saveAll();render()}}
 
 // ---------- expenses ----------
-function resetExp(){editE=-1;['eAmt','eGal','eNote'].forEach(function(i){$(i).value=''});$('eDate').value=iso(new Date());$('eCat').selectedIndex=0;$('ePaid').selectedIndex=0;$('ppg').textContent='';$('eTitle').textContent='New expense';$('eBtn').textContent='Save Expense';$('eCancel').className='btn alt hidden';catChange()}
+function resetExp(){editE=-1;['eAmt','eGal','eNote'].forEach(function(i){$(i).value=''});$('eDate').value=iso(new Date());$('eCat').selectedIndex=0;$('ePaid').selectedIndex=0;$('ppg').textContent='';$('eTitle').textContent='New expense';$('eBtn').textContent='Save Expense';$('eCancel').className='btn alt hidden';$('eScan').textContent='';catChange()}
 function catChange(){$('gRow').style.display=$('eCat').value==='Diesel'?'':'none'}
 function calcPpg(){var a=parseFloat($('eAmt').value),g=parseFloat($('eGal').value);$('ppg').textContent=a>0&&g>0?money(a/g)+' per gallon':''}
 function saveExp(){
@@ -303,6 +312,85 @@ function restoreText(){applyBackup($('impTxt').value)}function applyBackup(txt){
   }catch(e){alert('That file could not be read.')}
  };
  rd.readAsText(f);
+}
+
+// ---------- scanning (reads the picture on your phone; nothing is uploaded) ----------
+var tessP=null;
+function loadTess(){
+ if(window.Tesseract)return Promise.resolve();
+ if(!tessP)tessP=new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=ok;s.onerror=function(){tessP=null;no(new Error('load'))};document.head.appendChild(s)});
+ return tessP;
+}
+function readImage(file,msg){
+ msg.className='scanmsg blue';msg.textContent='Reading the picture... the first scan takes a little longer.';
+ return loadTess().then(function(){
+  return Tesseract.recognize(file,'eng',{logger:function(m){if(m.status==='recognizing text')msg.textContent='Reading... '+Math.round(m.progress*100)+'%'}});
+ }).then(function(res){return (res&&res.data&&res.data.text)||''});
+}
+var MONS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function findDates(t){
+ var out=[],m,now=new Date(),re1=/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})\b/g,re2=/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?/gi;
+ while((m=re1.exec(t))){var y=+m[3];if(y<100)y+=2000;var d=new Date(y,+m[1]-1,+m[2]);if(!isNaN(d)&&+m[1]<=12&&+m[2]<=31)out.push(d)}
+ while((m=re2.exec(t))){var y2=m[3]?+m[3]:now.getFullYear(),d2=new Date(y2,MONS.indexOf(m[1].toLowerCase()),+m[2]);if(!m[3]&&d2-now>60*86400000)d2.setFullYear(y2-1);if(!isNaN(d2)&&+m[2]<=31)out.push(d2)}
+ out.sort(function(a,b){return a-b});
+ return out.map(iso);
+}
+function nums(t,re){var out=[],m;while((m=re.exec(t)))out.push(parseFloat(m[1].replace(/,/g,'')));return out}
+function parseBlock(t){
+ var flat=t.replace(/\s+/g,' '),r={},m;
+ m=flat.match(/(?:block|trip|load|tour)\s*(?:id)?\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{5,})/i);
+ if(m&&/\d/.test(m[1]))r.id=m[1].toUpperCase();
+ if(!r.id){var c=flat.match(/\b(?=[A-Z0-9-]*\d)(?=[A-Z0-9-]*[A-Z])[A-Z0-9-]{8,14}\b/g);if(c)r.id=c[0]}
+ var mi=nums(flat,/(\d{1,4}(?:,\d{3})*(?:\.\d+)?)\s*(?:mi\b|miles)/gi);
+ if(mi.length)r.miles=Math.max.apply(null,mi);
+ var am=nums(flat,/\$\s?(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/g).filter(function(a){return a>=50});
+ if(am.length)r.pay=Math.max.apply(null,am);
+ var ds=findDates(flat);if(ds.length){r.start=ds[0];r.date=ds[ds.length-1]}
+ return r;
+}
+function parseReceipt(t){
+ var lines=t.split('\n').map(function(s){return s.trim()}).filter(Boolean),flat=lines.join(' '),r={},m;
+ lines.forEach(function(l){var low=l.toLowerCase();if(low.indexOf('total')>=0&&low.indexOf('subtotal')<0&&low.indexOf('sub total')<0){var n=nums(l,/(\d{1,4}(?:,\d{3})*[.,]\d{2})\b/g);if(n.length)r.amt=n[n.length-1]}});
+ if(!r.amt){var all=nums(flat,/(\d{1,4}(?:,\d{3})*\.\d{2})\b/g);if(all.length)r.amt=Math.max.apply(null,all)}
+ m=flat.match(/(\d{1,3}\.\d{1,3})\s*(?:gal|gallons|g\b)/i)||flat.match(/gal(?:lons|s)?\.?\s*[:=]?\s*(\d{1,3}\.\d{1,3})/i);
+ if(m)r.gal=parseFloat(m[1]);
+ if(r.gal||/diesel|dsl|fuel|pump|gallon/i.test(flat))r.cat='Diesel';
+ else if(/toll/i.test(flat))r.cat='Tolls';
+ else if(/parking/i.test(flat))r.cat='Parking';
+ else if(/restaurant|subway|mcdonald|wendy|burger|pizza|taco|cafe|grill|chicken|food/i.test(flat))r.cat='Food';
+ var brand=flat.match(/love'?s|pilot|flying j|petro|travelcenters|\bTA\b|speedway|kwik|maverik|chevron|shell|sapp bros|road ranger|loves/i);
+ if(brand)r.note=brand[0].replace(/^loves$/i,"Love's");
+ else if(lines.length){var first=lines.find(function(l){return /[a-z]{3,}/i.test(l)});if(first)r.note=first.slice(0,30)}
+ var ds=findDates(flat);if(ds.length)r.date=ds[ds.length-1];
+ return r;
+}
+function scanDone(msg,found){
+ if(found.length){msg.className='scanmsg green';msg.textContent='Found '+found.join(', ')+'. Check every number, fix anything wrong, then save.'}
+ else{msg.className='scanmsg yel';msg.textContent="Couldn't read much from that picture. Try a sharper screenshot or photo, or type it in."}
+}
+function scanFail(msg){msg.className='scanmsg red';msg.textContent='Could not start the reader. Check your internet for the first scan, then try again.'}
+function scanBlock(inp){
+ var f=inp.files[0];inp.value='';if(!f)return;var msg=$('bScan');
+ readImage(f,msg).then(function(t){
+  var p=parseBlock(t),found=[];
+  if(p.id){$('bId').value=p.id;found.push('block ID')}
+  if(p.pay){$('bPay').value=p.pay;found.push('payout')}
+  if(p.miles){$('bMiles').value=p.miles;found.push('miles')}
+  if(p.date){$('bDate').value=p.date;$('bStart').value=p.start||p.date;found.push('dates')}
+  scanDone(msg,found);
+ },function(){scanFail(msg)});
+}
+function scanReceipt(inp){
+ var f=inp.files[0];inp.value='';if(!f)return;var msg=$('eScan');
+ readImage(f,msg).then(function(t){
+  var p=parseReceipt(t),found=[];
+  if(p.cat){$('eCat').value=p.cat;catChange();found.push('category')}
+  if(p.amt){$('eAmt').value=p.amt;found.push('total')}
+  if(p.gal){$('eGal').value=p.gal;found.push('gallons')}
+  if(p.date){$('eDate').value=p.date;found.push('date')}
+  if(p.note&&!$('eNote').value){$('eNote').value=p.note;found.push('store')}
+  calcPpg();scanDone(msg,found);
+ },function(){scanFail(msg)});
 }
 
 resetBlock();resetExp();show('dash');
