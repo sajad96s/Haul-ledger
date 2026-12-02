@@ -8,9 +8,9 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const APP = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html')).href;
 
-export async function openApp({ signedIn = true, store = 'ok', getFails = null, data = {}, width = 375, cloud = false } = {}) {
+export async function openApp({ signedIn = true, store = 'ok', getFails = null, data = {}, width = 375, height = 812, cloud = false } = {}) {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width, height: 812 } });
+  const page = await browser.newPage({ viewport: { width, height } });
   await page.route(/gstatic\.com|jsdelivr\.net/, (r) => r.abort());
   await page.addInitScript(([signedIn, store, getFails, data]) => {
     for (const [k, v] of Object.entries(data)) localStorage.setItem('hl_' + k, JSON.stringify(v));

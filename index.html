@@ -110,6 +110,18 @@ textarea{margin-bottom:8px}
 #vMeta{margin-top:12px}
 .acts .ricon{display:inline-flex;align-items:center;vertical-align:middle;padding:4px 16px 4px 0}
 .ricon svg{width:18px;height:18px}
+/* Wide screens (MacBook and up): sidebar, capped frame. Phones never see this block. */
+@media (min-width:1024px){
+ :root{--frame:1280px;--side:220px;--frame-l:max(0px,calc((100% - var(--frame))/2))}
+ body{max-width:var(--frame);margin:0 auto;padding:24px 24px 24px calc(var(--side) + 40px)}
+ header,section{max-width:none}
+ .tabs{left:calc(var(--frame-l) + 16px);right:auto;top:16px;bottom:16px;width:var(--side);flex-direction:column;gap:4px;padding:88px 12px 56px;border:1px solid var(--line);border-radius:16px}
+ .tabs button{flex:0 0 auto;min-height:44px;padding:12px 16px;border-radius:8px;text-align:left;font-size:15px}
+ .tabs button.on{background:var(--field)}
+ header{position:fixed;z-index:2;top:40px;left:calc(var(--frame-l) + 40px);width:calc(var(--side) - 48px);margin:0}
+ header h1{font-size:18px;white-space:nowrap}
+ #sync{position:fixed;bottom:40px;left:calc(var(--frame-l) + 44px);margin:0}
+}
 @media (prefers-reduced-motion:reduce){button:not(:disabled):active{transform:none;filter:brightness(.85)}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
