@@ -187,3 +187,17 @@ test('list: receipt icon opens the viewer', () => withApp({}, async (page) => {
   await page.click('button[aria-label="View receipt"] >> nth=0');
   await page.waitForSelector('#viewer:not(.hidden) img');
 }));
+
+// ---------- Task 4 ----------
+const withBytes = (list) => ({ data: { expenses: list.map((b, k) => ({ cat: 'Food', date: today(), amt: 1, rid: 'r' + k, rbytes: b })) } });
+
+test('storage: sums rbytes', () => withApp(withBytes([1048576, 2097152]), async (page) => {
+  await page.evaluate(() => show('more'));
+  assert.equal(await page.textContent('#storeLine'), 'Receipt photos: 2, about 3 MB of the free 1 GB');
+}));
+
+test('storage: warns at 80%', () => withApp(withBytes([900000000]), async (page) => {
+  await page.evaluate(() => show('more'));
+  assert.ok((await page.getAttribute('#storeLine', 'class')).split(' ').includes('yel'));
+  assert.ok((await page.textContent('#storeLine')).includes('Storage is getting full.'));
+}));

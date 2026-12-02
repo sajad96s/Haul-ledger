@@ -180,7 +180,7 @@ textarea{margin-bottom:8px}
 <div class="card"><div id="svcList"></div>
 <input id="sName" aria-label="Service name" placeholder="Service, e.g. Oil change"><input id="sEvery" aria-label="Miles between services" type="number" inputmode="decimal" placeholder="Every how many miles"><input id="sLast" aria-label="Odometer at last service" type="number" inputmode="decimal" placeholder="Odometer at last service"><button class="btn" onclick="addService()">Add service</button></div>
 <h2>Backup</h2>
-<div class="card"><button class="btn" onclick="exportData()">Save backup file</button><button class="btn alt" onclick="copyData()">Copy backup text</button><div class="label">Restore from pasted backup text</div><textarea id="impTxt" aria-label="Backup text to restore" rows="3"></textarea><button class="btn alt" onclick="restoreText()">Restore from text</button><div class="label">Or restore from a backup file</div><input id="imp" aria-label="Backup file to restore" type="file" accept=".json,application/json" onchange="importData(this)"></div>
+<div class="card"><button class="btn" onclick="exportData()">Save backup file</button><button class="btn alt" onclick="copyData()">Copy backup text</button><div class="label">Restore from pasted backup text</div><textarea id="impTxt" aria-label="Backup text to restore" rows="3"></textarea><button class="btn alt" onclick="restoreText()">Restore from text</button><div class="label">Or restore from a backup file</div><input id="imp" aria-label="Backup file to restore" type="file" accept=".json,application/json" onchange="importData(this)"><div class="label" id="storeLine"></div></div>
 </section>
 
 <section id="rcpt" class="hidden">
@@ -369,6 +369,9 @@ function delExp(i){if(confirm('Delete this expense?')){var rid=expenses[i].rid;e
 // ---------- more: target, fixed costs, truck, backup ----------
 function renderMore(){
  $('acctLbl').textContent=user?'Signed in as '+user.email+'. Changes sync to both phones.':'Not signed in. Working on this phone only.';
+ var su=storageUsed(),full=su.bytes>=0.8*1073741824;
+ $('storeLine').className='label'+(full?' yel':'');
+ $('storeLine').textContent='Receipt photos: '+su.count+', about '+Math.round(su.bytes/1048576)+' MB of the free 1 GB'+(full?' Storage is getting full. Ask Claude to shrink older photos.':'');
  $('tgtIn').value=target||'';$('feeIn').value=feeRate;$('eldIn').value=eldWk;$('odoIn').value=odo||'';
  $('fixList').innerHTML=fixed.map(function(f,i){return '<div class="row"><span>'+esc(f.name)+'<br><span class="label">'+money(f.amt)+' per '+f.freq+', about '+money(f.freq==='week'?f.amt:f.freq==='year'?f.amt/52:f.amt*12/52)+' a week</span></span><button class="rm" onclick="delFixed('+i+')">remove</button></div>'}).join('')||'<div class="label">None yet.</div>';
  $('svcList').innerHTML=services.map(function(s,i){
@@ -567,6 +570,7 @@ function delReceipt(rid){try{receiptStore().del(rid).catch(function(){})}catch(e
 
 var RICON='<svg viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 2h10v14l-2.5-1.5L9 16l-2.5-1.5L4 16z"/><path d="M6.5 6h5M6.5 9h5"/></svg>';
 var folderP=null,viewerFrom=null;
+function storageUsed(){var c=0,b=0;expenses.forEach(function(e){if(e.rid){c++;b+=+e.rbytes||0}});return {count:c,bytes:b}}
 function rcount(n){return n===0?'No receipts':n===1?'1 receipt':n+' receipts'}
 function receiptsFor(p,folder){
  return summarize(p).ex.filter(function(e){return e.rid&&((e.cat==='Diesel')===(folder==='diesel'))}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.i-a.i});
