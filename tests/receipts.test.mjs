@@ -114,3 +114,76 @@ test('attach: signed out disables photos', () => withApp({ signedIn: false }, as
   assert.equal(await page.isDisabled('#eAddPhoto'), true);
   assert.equal(await page.textContent('#eNoPhoto'), 'Sign in to keep receipt photos.');
 }));
+
+// ---------- Task 3 ----------
+// Seeds this week: a Diesel expense in the fuel-card window for this paycheck, two Food expenses
+// with photos on the block week's first two days, one Food expense without a photo, and one whose
+// photo document is gone. Dates come from the app's own pay-week functions.
+async function seedWeek(page, { gone = false } = {}) {
+  await page.evaluate((gone) => {
+    const p = periodAt('week', 0), add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return iso(x); };
+    const m = window.__HL_TEST__.store.m, rec = (c) => ({ full: c, thumb: c, w: 1, h: 1 });
+    const px = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+    expenses = [
+      { cat: 'Diesel', date: add(p.pay, -4), amt: 165.33, gal: 42.5, rid: 'd1', rbytes: 10 },
+      { cat: 'Food', date: add(p.s, 0), amt: 12, rid: 'f1', rbytes: 10 },
+      { cat: 'Food', date: add(p.s, 1), amt: 14, rid: 'f2', rbytes: 10 },
+      { cat: 'Food', date: add(p.s, 1), amt: 9 },
+    ];
+    if (gone) expenses.push({ cat: 'Tolls', date: add(p.s, 2), amt: 6, rid: 'gone', rbytes: 10 });
+    ['d1', 'f1', 'f2'].forEach((k) => m.set(k, rec(px)));
+    saveLocal(); render();
+  }, gone);
+}
+
+test('folders: counts follow pay-week rules', () => withApp({}, async (page) => {
+  await seedWeek(page);
+  assert.match(await page.textContent('#tDiesel'), /1 receipt$/);
+  assert.match(await page.textContent('#tOther'), /2 receipts$/);
+  await page.evaluate(() => move(-1));
+  assert.match(await page.textContent('#tDiesel'), /No receipts$/);
+  assert.match(await page.textContent('#tOther'), /No receipts$/);
+}));
+
+test('folders: grid is newest first', () => withApp({}, async (page) => {
+  await seedWeek(page);
+  await page.click('#tOther');
+  const dates = await page.$$eval('#rGrid .thumb', (b) => b.map((x) => expenses[+x.dataset.i].date));
+  assert.equal(dates.length, 2);
+  assert.ok(dates[0] > dates[1]);
+}));
+
+test('folders: month view uses month selection', () => withApp({}, async (page) => {
+  await seedWeek(page);
+  await page.evaluate(() => setMode('month'));
+  const want = await page.evaluate(() => { const ex = summarize(periodAt('month', 0)).ex.filter((e) => e.rid); return [ex.filter((e) => e.cat === 'Diesel').length, ex.filter((e) => e.cat !== 'Diesel').length]; });
+  const lab = (n) => (n === 0 ? 'No receipts' : n === 1 ? '1 receipt' : n + ' receipts');
+  assert.ok((await page.textContent('#tDiesel')).endsWith(lab(want[0])));
+  assert.ok((await page.textContent('#tOther')).endsWith(lab(want[1])));
+}));
+
+test('viewer: Esc closes and returns focus', () => withApp({}, async (page) => {
+  await seedWeek(page);
+  await page.click('#tOther');
+  await page.click('#rGrid .thumb >> nth=0');
+  await page.waitForSelector('#viewer:not(.hidden)');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#viewer.hidden', { state: 'attached' });
+  assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('#rGrid .thumb')), true);
+}));
+
+test('viewer: missing document shows placeholder', () => withApp({}, async (page) => {
+  await seedWeek(page, { gone: true });
+  await page.click('#tOther');
+  const tile = page.locator('#rGrid .thumb', { hasText: 'Photo not available' });
+  await tile.waitFor();
+  await tile.click();
+  await page.waitForSelector('#viewer:not(.hidden)');
+  await page.waitForFunction(() => document.getElementById('viewer').textContent.includes('Photo not available'));
+}));
+
+test('list: receipt icon opens the viewer', () => withApp({}, async (page) => {
+  await seedWeek(page);
+  await page.click('button[aria-label="View receipt"] >> nth=0');
+  await page.waitForSelector('#viewer:not(.hidden) img');
+}));
