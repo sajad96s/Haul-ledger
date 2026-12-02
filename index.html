@@ -454,6 +454,40 @@ function scanReceipt(inp){
  },function(){scanFail(msg)});
 }
 
+// ---------- receipt photos (kept as their own documents, never inside the ledger) ----------
+var R_CAP=700000,R_THUMB=320,R_LADDER=[[1600,.7],[1600,.6],[1600,.5],[1280,.5]];
+function newRid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function decodeImage(file){
+ if(window.createImageBitmap)return createImageBitmap(file,{imageOrientation:'from-image'}).catch(function(){return decodeImg(file)});
+ return decodeImg(file);
+}
+function decodeImg(file){return new Promise(function(ok,no){var u=URL.createObjectURL(file),i=new Image();i.onload=function(){URL.revokeObjectURL(u);ok(i)};i.onerror=function(){URL.revokeObjectURL(u);no(new Error('decode'))};i.src=u})}
+function encodeAt(src,edge,q){
+ var sw=src.width||src.naturalWidth,sh=src.height||src.naturalHeight,k=Math.min(1,edge/Math.max(sw,sh)),w=Math.round(sw*k),h=Math.round(sh*k);
+ var c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src,0,0,w,h);
+ return {url:c.toDataURL('image/jpeg',q),w:w,h:h};
+}
+function compressImage(file,cap){
+ cap=cap||R_CAP;
+ return decodeImage(file).then(function(src){
+  for(var s=0;s<R_LADDER.length;s++){
+   var f=encodeAt(src,R_LADDER[s][0],R_LADDER[s][1]);
+   if(f.url.length<=cap){var t=encodeAt(src,R_THUMB,.6).url;return {full:f.url,thumb:t,w:f.w,h:f.h,bytes:f.url.length+t.length}}
+  }
+  throw new Error('too-big');
+ });
+}
+function canKeepPhotos(){return !!(window.__HL_TEST__&&window.__HL_TEST__.user)||!!user}
+function receiptStore(){
+ if(window.__HL_TEST__&&window.__HL_TEST__.store)return window.__HL_TEST__.store;
+ var col=ref.collection('receipts');
+ return {
+  put:function(rid,rec){return col.doc(rid).set(Object.assign({},rec,{createdAt:firebase.firestore.FieldValue.serverTimestamp(),by:user.email}))},
+  get:function(rid){return col.doc(rid).get().then(function(s){return s.exists?s.data():null})},
+  del:function(rid){return col.doc(rid).delete()}
+ };
+}
+
 // ---------- shared ledger (sign in + live sync) ----------
 var FB={apiKey:"AIzaSyDwnRsPPZBIh2XsSkhV-MR_uhrjgCqLpZ8",authDomain:"haul-ledger-81f79.firebaseapp.com",projectId:"haul-ledger-81f79",storageBucket:"haul-ledger-81f79.firebasestorage.app",messagingSenderId:"75352148819",appId:"1:75352148819:web:0249f127ef456ad97b2fa6"};
 var auth=null,db=null,ref=null,user=null,unsub=null,pushT=null;
