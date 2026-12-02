@@ -146,7 +146,17 @@ textarea{margin-bottom:8px}
  #vImg img{display:inline-block;width:auto;max-width:100%;max-height:calc(100vh - 160px)}
  #sync{position:fixed;bottom:40px;left:calc(var(--frame-l) + 44px);margin:0}
 }
-@media (min-width:1024px) and (max-width:1279px){:root{--side:180px}}
+@media (min-width:1024px) and (max-width:1279px){
+ :root{--side:180px}
+ body{padding-right:16px;padding-left:calc(var(--side) + 32px)}
+ #dash{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);column-gap:12px}
+ .c1 .mid{font-size:18px}
+ .c1 .big{font-size:22px}
+ .c1 .btn{font-size:15px}
+ header{left:calc(var(--frame-l) + 32px);width:calc(var(--side) - 32px);gap:8px}
+ header img{width:32px;height:32px}
+ header h1{font-size:16px}
+}
 @media (prefers-reduced-motion:reduce){button:not(:disabled):active{transform:none;filter:brightness(.85)}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -359,12 +369,16 @@ function render(){
  var nD=receiptsFor(p,'diesel').length,nO=receiptsFor(p,'other').length;
  h+=SEC('rcpt');
  h+='<h2>Receipts</h2><div class="grid2"><button class="card tile" id="tDiesel" onclick="openFolder(\'diesel\')">Diesel<span class="label">'+rcount(nD)+'</span></button><button class="card tile" id="tOther" onclick="openFolder(\'other\')">Other<span class="label">'+rcount(nO)+'</span></button></div>';
- $('dbody').innerHTML=layoutDash(h);
+ // Wide screens: keep each column's scroll position across re-renders of the same period (deletes, syncs).
+ var key=mode+offset,keep=WIDE_MQ.matches&&key===dashKey?['.c1','.c2','.c3'].map(function(c){var e=document.querySelector(c);return e?e.scrollTop:0}):null;
+ $('dbody').innerHTML=layoutDash(h);dashKey=key;
+ if(keep)['.c1','.c2','.c3'].forEach(function(c,k){var e=document.querySelector(c);if(e)e.scrollTop=keep[k]});
 }
 
 // Dashboard sections: render() marks where each starts; phones get them in order, wide screens in three scrolling columns.
 var WIDE_MQ=window.matchMedia?window.matchMedia('(min-width:1024px)'):{matches:false};
 if(WIDE_MQ.addEventListener)WIDE_MQ.addEventListener('change',function(){if($('dash').className!=='hidden')render()});
+var dashKey=null;
 function SEC(n){return '\u0001'+n+'\u0001'}
 function layoutDash(h){
  var parts=h.split(/\u0001(\w+)\u0001/),sec={};

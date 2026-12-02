@@ -144,3 +144,45 @@ test('narrow: forms and More unchanged', () => withApp({}, async (page) => {
   const secs = await page.$$eval('#more h2', (h) => h.map((x) => Math.round(x.getBoundingClientRect().x)));
   assert.ok(secs.every((x) => x === secs[0]));
 }));
+
+// ---------- Final review fixes ----------
+// Nothing in the wide layout may overflow its box: columns, money figures, buttons, the sidebar title.
+async function overflowing(page) {
+  return page.evaluate(() => {
+    const bad = [];
+    document.querySelectorAll('.dcol').forEach((c) => { if (c.scrollWidth > c.clientWidth + 1) bad.push(c.className + ' scrolls sideways ' + c.scrollWidth + '/' + c.clientWidth); });
+    document.querySelectorAll('.c1 .mid, .c1 .big, .c1 .btn').forEach((e) => { if (e.scrollWidth > e.clientWidth + 1) bad.push((e.textContent || '').trim() + ' ' + e.scrollWidth + '/' + e.clientWidth); });
+    const h = document.querySelector('header h1').getBoundingClientRect(), n = document.querySelector('nav.tabs').getBoundingClientRect();
+    if (h.right > n.right - 8) bad.push('title ' + h.right + ' past sidebar ' + n.right);
+    return bad;
+  });
+}
+async function seedBigMonth(page) {
+  await seedTypicalWeek(page);
+  await page.evaluate(() => { const ms = periodAt('month', 0).s; for (let k = 0; k < 12; k++) { const d = new Date(ms); d.setDate(d.getDate() + k); blocks.push({ id: 'M' + k, start: iso(d), date: iso(d), miles: 300, dead: 10, pay: 1265 }); } saveLocal(); setMode('month'); });
+}
+
+for (const w of [1024, 1180, 1280]) {
+  test(`fix: nothing overflows at ${w} in month mode`, () => withApp({ width: w, height: 700 }, async (page) => {
+    await seedBigMonth(page);
+    assert.deepEqual(await overflowing(page), []);
+  }));
+}
+
+test('fix: deleting an expense keeps column 3 where it was', () => withApp(WIDE, async (page) => {
+  await seedTypicalWeek(page, { extraMonthExpenses: 30 });
+  await page.evaluate(() => setMode('month'));
+  await page.$eval('.c3', (c) => { c.scrollTop = 1500; });
+  page.on('dialog', (d) => d.accept());
+  await page.evaluate(() => delExp(expenses.length - 1));
+  const top = await page.$eval('.c3', (c) => c.scrollTop);
+  assert.ok(Math.abs(top - 1500) < 200, 'scrollTop ' + top);
+}));
+
+test('fix: a sync re-render keeps column scroll', () => withApp(WIDE, async (page) => {
+  await seedTypicalWeek(page, { extraMonthExpenses: 30 });
+  await page.evaluate(() => setMode('month'));
+  await page.$eval('.c3', (c) => { c.scrollTop = 1200; });
+  await page.evaluate(() => refreshView());
+  assert.equal(await page.$eval('.c3', (c) => c.scrollTop), 1200);
+}));
