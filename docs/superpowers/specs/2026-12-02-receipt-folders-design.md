@@ -56,11 +56,19 @@ The owner and their wife want to keep the photos of their receipts so they can l
 
 - Each receipt is its own document at `ledgers/main/receipts/{rid}`, where `rid` is a random id generated on the client, e.g. `Date.now().toString(36) + random`.
   - Fields: `full` (JPEG data URL, about 1600px long edge), `thumb` (JPEG data URL, about 320px long edge), `w`, `h`, `createdAt` (server timestamp), `by` (the signed-in user's email).
-- The expense object gains one optional field, `rid`. It's an ordinary ledger field, so it syncs, backs up and restores with everything else.
+- The expense object gains two optional fields, `rid` and `rbytes` (see Storage budget). It's an ordinary ledger field, so it syncs, backs up and restores with everything else.
 - **Size cap.** `full` must stay under about 700 KB as a data URL, leaving headroom under the 1 MiB document limit.
   - Encode at 1600px, JPEG quality 0.7.
   - If it's still too big, step quality down (0.6, then 0.5), then step the size down (1280px).
   - Give up with a readable error rather than write an oversized document.
+
+### Storage budget
+
+- **Expected volume:** about 10 receipts a week, kept forever (owner's answer).
+- **Runway:** at a typical 300 to 450 KB per receipt (full plus thumb), that's about 3 to 5 MB a week, or 150 to 250 MB a year. The free 1 GiB, shared with the ledger, lasts roughly 4 to 6 years.
+- **Size tracking.** Each expense with a photo also stores `rbytes`, the total characters written for that receipt's `full` and `thumb`. Summing `rbytes` across the ledger gives storage used without reading any photo.
+- **Storage line.** More gets a line under the backup section: "Receipt photos: 212, about 84 MB of the free 1 GB". *(Builder's call.)*
+- **Warning.** At 80% it turns yellow and adds: "Storage is getting full. Ask Claude to shrink older photos." Shrinking older photos is a later feature, not part of this build.
 
 ### Taking and attaching a photo
 
