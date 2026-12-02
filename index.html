@@ -110,6 +110,53 @@ textarea{margin-bottom:8px}
 #vMeta{margin-top:12px}
 .acts .ricon{display:inline-flex;align-items:center;vertical-align:middle;padding:4px 16px 4px 0}
 .ricon svg{width:18px;height:18px}
+/* Wide screens (MacBook and up): sidebar, capped frame. Phones never see this block. */
+@media (min-width:1024px){
+ :root{--frame:1280px;--side:220px;--frame-l:max(0px,calc((100% - var(--frame))/2))}
+ body{max-width:var(--frame);margin:0 auto;padding:16px 24px 16px calc(var(--side) + 40px)}
+ header,section{max-width:none}
+ .tabs{left:calc(var(--frame-l) + 16px);right:auto;top:16px;bottom:16px;width:var(--side);flex-direction:column;gap:4px;padding:88px 12px 56px;border:1px solid var(--line);border-radius:16px}
+ .tabs button{flex:0 0 auto;min-height:44px;padding:12px 16px;border-radius:8px;text-align:left;font-size:15px}
+ .tabs button.on{background:var(--field)}
+ header{position:fixed;z-index:2;top:40px;left:calc(var(--frame-l) + 40px);width:calc(var(--side) - 48px);margin:0}
+ header h1{font-size:18px;white-space:nowrap}
+ #dash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr);column-gap:16px;height:calc(100vh - 32px)}
+ #dash.hidden{display:none}
+ .d-period{grid-area:1/1}
+ #dbody{display:contents}
+ .dcol{min-height:0;overflow-y:auto}
+ .c1{grid-area:2/1}.c2{grid-area:1/2/3/3}.c3{grid-area:1/3/3/4}
+ .dcol>div:first-child>h2:first-child{margin-top:0}
+ .d-period .seg,.d-period .pnav{margin-bottom:8px}
+ .dcol .card{padding:12px;margin-bottom:8px}
+ .dcol h2{margin:16px 0 8px}
+ .dcol .item{padding:8px 0}
+ .dcol .chart{height:96px}.dcol .bw{height:72px}
+ .c1 .grid2{gap:8px}
+ .c1 .big{font-size:26px}
+ .c1 .row{padding:4px 0;font-size:15px}
+ .c1 .btn{padding:12px 8px;margin:0 0 8px}
+ #exp .card,#block .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"media fields" "acts acts";column-gap:24px}
+ .f-media{grid-area:media}.f-fields{grid-area:fields}.f-acts{grid-area:acts}
+ #more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start}
+ #more.hidden{display:none}
+ .rgrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+ .vbox{max-width:var(--frame)}
+ #vImg{text-align:center}
+ #vImg img{display:inline-block;width:auto;max-width:100%;max-height:calc(100vh - 160px)}
+ #sync{position:fixed;bottom:40px;left:calc(var(--frame-l) + 44px);margin:0}
+}
+@media (min-width:1024px) and (max-width:1279px){
+ :root{--side:180px}
+ body{padding-right:16px;padding-left:calc(var(--side) + 32px)}
+ #dash{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);column-gap:12px}
+ .c1 .mid{font-size:18px}
+ .c1 .big{font-size:22px}
+ .c1 .btn{font-size:15px}
+ header{left:calc(var(--frame-l) + 32px);width:calc(var(--side) - 32px);gap:8px}
+ header img{width:32px;height:32px}
+ header h1{font-size:16px}
+}
 @media (prefers-reduced-motion:reduce){button:not(:disabled):active{transform:none;filter:brightness(.85)}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -129,27 +176,31 @@ textarea{margin-bottom:8px}
 </div></div>
 
 <section id="dash">
-<div class="seg"><button id="mWeek" class="on" onclick="setMode('week')">This Week</button><button id="mMonth" onclick="setMode('month')">This Month</button></div>
-<div class="pnav"><button onclick="move(-1)" aria-label="Previous period"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><span id="plabel"></span><button onclick="move(1)" aria-label="Next period"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button></div>
+<div class="d-period"><div class="seg"><button id="mWeek" class="on" onclick="setMode('week')">This Week</button><button id="mMonth" onclick="setMode('month')">This Month</button></div>
+<div class="pnav"><button onclick="move(-1)" aria-label="Previous period"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><span id="plabel"></span><button onclick="move(1)" aria-label="Next period"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button></div></div>
 <div id="dbody"></div>
 </section>
 
 <section id="block" class="hidden"><div class="card">
+<div class="f-media">
 <div class="label" id="bTitle">New block</div>
 <button class="btn scan" onclick="$('bFile').click()">Scan Relay screenshot</button>
 <input id="bFile" type="file" accept="image/*" class="hidden" onchange="scanBlock(this)">
 <div class="scanmsg" id="bScan"></div>
+</div><div class="f-fields">
 <label class="label" for="bId">Block ID</label><input id="bId" placeholder="e.g. 1136CN29Q">
 <label class="label" for="bStart">Start date</label><input id="bStart" type="date">
 <label class="label" for="bDate">Delivery date (decides the pay week)</label><input id="bDate" type="date">
 <label class="label" for="bMiles">Paid miles</label><input id="bMiles" type="number" inputmode="decimal" placeholder="150">
 <label class="label" for="bDead">Deadhead miles (empty miles to pickup)</label><input id="bDead" type="number" inputmode="decimal" placeholder="0">
 <label class="label" for="bPay">Payout ($)</label><input id="bPay" type="number" inputmode="decimal" placeholder="928">
+</div><div class="f-acts">
 <button class="btn" id="bBtn" onclick="saveBlock()">Save Block</button>
 <button class="btn alt hidden" id="bCancel" onclick="cancelEdit()">Cancel</button>
-</div></section>
+</div></div></section>
 
 <section id="exp" class="hidden"><div class="card">
+<div class="f-media">
 <div class="label" id="eTitle">New expense</div>
 <div class="grid2"><button class="btn scan" onclick="$('eFile').click()">Scan receipt</button><button class="btn alt" id="eAddPhoto" onclick="$('ePhoto').click()">Add photo</button></div>
 <input id="eFile" type="file" accept="image/*" class="hidden" onchange="scanReceipt(this)">
@@ -157,30 +208,33 @@ textarea{margin-bottom:8px}
 <div class="label" id="eNoPhoto"></div>
 <div id="eRcpt" class="rcpt hidden"><span class="label" id="ePrevMsg"></span><button class="rm do" id="eReplace" onclick="$('ePhoto').click()">Replace</button><button class="rm" id="eRemove" onclick="removePhoto()">Remove</button></div>
 <div class="scanmsg" id="eScan"></div>
+</div><div class="f-fields">
 <label class="label" for="eCat">Category</label><select id="eCat" onchange="catChange()"><option>Diesel</option><option>Food</option><option>Tolls</option><option>Maintenance</option><option>Parking</option><option>Other</option></select>
 <label class="label" for="eDate">Date</label><input id="eDate" type="date">
 <label class="label" for="eAmt">Total amount ($)</label><input id="eAmt" type="number" inputmode="decimal" placeholder="85.50" oninput="calcPpg()">
 <div id="gRow"><label class="label" for="eGal">Gallons (optional)</label><input id="eGal" type="number" inputmode="decimal" placeholder="42.5" oninput="calcPpg()"><div class="label" id="ppg"></div></div>
 <label class="label" for="ePaid">Paid how</label><select id="ePaid"><option>Out of pocket (cash or debit)</option><option>Fuel card (taken from Friday pay)</option></select>
 <label class="label" for="eNote">Note (optional)</label><input id="eNote" placeholder="e.g. Love's, Flagstaff">
+</div><div class="f-acts">
 <button class="btn" id="eBtn" onclick="saveExp()">Save Expense</button>
 <button class="btn alt hidden" id="eCancel" onclick="cancelEdit()">Cancel</button>
-</div></section>
+</div></div></section>
 
 <section id="more" class="hidden">
-<h2>Shared ledger</h2>
-<div class="card"><div class="label" id="acctLbl"></div><button class="btn alt signout" onclick="signOut()">Sign out</button></div>
-<h2>Weekly profit target</h2>
-<div class="card"><input id="tgtIn" aria-label="Weekly profit target" type="number" inputmode="decimal" placeholder="e.g. 1500" oninput="saveTarget()"></div>
-<h2>Company fees</h2><div class="card"><label class="label" for="feeIn">Company percentage taken from block payouts (%)</label><input id="feeIn" type="number" inputmode="decimal" placeholder="12" oninput="saveFees()"><label class="label" for="eldIn">ELD device fee per week ($)</label><input id="eldIn" type="number" inputmode="decimal" placeholder="45" oninput="saveFees()"><div class="label">The percentage comes off block payouts only. The ELD fee is charged in weeks that have at least one block.</div></div><h2>Fixed costs</h2>
+<div class="m-sec"><h2>Shared ledger</h2>
+<div class="card"><div class="label" id="acctLbl"></div><button class="btn alt signout" onclick="signOut()">Sign out</button></div></div>
+<div class="m-sec"><h2>Weekly profit target</h2>
+<div class="card"><input id="tgtIn" aria-label="Weekly profit target" type="number" inputmode="decimal" placeholder="e.g. 1500" oninput="saveTarget()"></div></div>
+<div class="m-sec"><h2>Company fees</h2><div class="card"><label class="label" for="feeIn">Company percentage taken from block payouts (%)</label><input id="feeIn" type="number" inputmode="decimal" placeholder="12" oninput="saveFees()"><label class="label" for="eldIn">ELD device fee per week ($)</label><input id="eldIn" type="number" inputmode="decimal" placeholder="45" oninput="saveFees()"><div class="label">The percentage comes off block payouts only. The ELD fee is charged in weeks that have at least one block.</div></div></div>
+<div class="m-sec"><h2>Fixed costs</h2>
 <div class="card"><div class="label">Enter each one once, like insurance or your truck payment. The app spreads them across your weeks.</div><div id="fixList"></div>
-<input id="fName" aria-label="Fixed cost name" placeholder="Name, e.g. Insurance"><input id="fAmt" aria-label="Fixed cost amount" type="number" inputmode="decimal" placeholder="Amount ($)"><select id="fFreq" aria-label="How often"><option value="month">per month</option><option value="week">per week</option><option value="year">per year</option></select><button class="btn" onclick="addFixed()">Add fixed cost</button></div>
-<h2>Truck and maintenance</h2>
+<input id="fName" aria-label="Fixed cost name" placeholder="Name, e.g. Insurance"><input id="fAmt" aria-label="Fixed cost amount" type="number" inputmode="decimal" placeholder="Amount ($)"><select id="fFreq" aria-label="How often"><option value="month">per month</option><option value="week">per week</option><option value="year">per year</option></select><button class="btn" onclick="addFixed()">Add fixed cost</button></div></div>
+<div class="m-sec"><h2>Truck and maintenance</h2>
 <div class="card"><label class="label" for="odoIn">Odometer now (miles)</label><input id="odoIn" type="number" inputmode="decimal" oninput="saveOdo()"><div class="label">Each new block adds its paid and deadhead miles to this automatically.</div></div>
 <div class="card"><div id="svcList"></div>
-<input id="sName" aria-label="Service name" placeholder="Service, e.g. Oil change"><input id="sEvery" aria-label="Miles between services" type="number" inputmode="decimal" placeholder="Every how many miles"><input id="sLast" aria-label="Odometer at last service" type="number" inputmode="decimal" placeholder="Odometer at last service"><button class="btn" onclick="addService()">Add service</button></div>
-<h2>Backup</h2>
-<div class="card"><button class="btn" onclick="exportData()">Save backup file</button><button class="btn alt" onclick="copyData()">Copy backup text</button><div class="label">Restore from pasted backup text</div><textarea id="impTxt" aria-label="Backup text to restore" rows="3"></textarea><button class="btn alt" onclick="restoreText()">Restore from text</button><div class="label">Or restore from a backup file</div><input id="imp" aria-label="Backup file to restore" type="file" accept=".json,application/json" onchange="importData(this)"><div class="label" id="storeLine"></div></div>
+<input id="sName" aria-label="Service name" placeholder="Service, e.g. Oil change"><input id="sEvery" aria-label="Miles between services" type="number" inputmode="decimal" placeholder="Every how many miles"><input id="sLast" aria-label="Odometer at last service" type="number" inputmode="decimal" placeholder="Odometer at last service"><button class="btn" onclick="addService()">Add service</button></div></div>
+<div class="m-sec"><h2>Backup</h2>
+<div class="card"><button class="btn" onclick="exportData()">Save backup file</button><button class="btn alt" onclick="copyData()">Copy backup text</button><div class="label">Restore from pasted backup text</div><textarea id="impTxt" aria-label="Backup text to restore" rows="3"></textarea><button class="btn alt" onclick="restoreText()">Restore from text</button><div class="label">Or restore from a backup file</div><input id="imp" aria-label="Backup file to restore" type="file" accept=".json,application/json" onchange="importData(this)"><div class="label" id="storeLine"></div></div></div>
 </section>
 
 <section id="rcpt" class="hidden">
@@ -272,6 +326,7 @@ function render(){
  var p=periodAt(mode,offset),S=summarize(p),P=summarize(periodAt(mode,offset-1)),A=allocate(),h='',cmp='';
  $('plabel').textContent=p.label;
  if(P.bl.length||P.ex.length){var dd=S.profit-P.profit;cmp='<div class="label">'+(dd<0?'Down ':'Up ')+money(dd)+' vs last '+mode+'</div>'}
+ h+=SEC('money');
  h+='<div class="card hero'+(S.profit<0?' neg':'')+'"><div class="label">Net Profit</div><div class="big">'+signed(S.profit)+'</div>'+cmp+'</div>';
  h+='<div class="grid2"><div class="card"><div class="label">Revenue</div><div class="mid green">'+signed(S.income)+'</div></div><div class="card"><div class="label">Expenses</div><div class="mid'+(zero(S.spent+S.fx+S.fee+S.eld)?'':' red')+'">'+neg(S.spent+S.fx+S.fee+S.eld)+'</div></div></div>';
  h+='<div class="card"><div class="label">'+(mode==='week'?'Arriving in your account':'Landed in your account')+'</div><div class="big'+(S.arriving<0?' red':'')+'">'+(S.arriving<0?'-':'')+money(S.arriving)+'</div><div class="label">'+(mode==='week'?'Payday Friday '+fmt(p.pay)+': blocks '+fmt(p.s)+' - '+fmt(p.e)+', fuel '+fmt(new Date(p.pay.getFullYear(),p.pay.getMonth(),p.pay.getDate()-8))+' - '+fmt(new Date(p.pay.getFullYear(),p.pay.getMonth(),p.pay.getDate()-2)):'After company fee, ELD and fuel card')+'</div></div>';
@@ -289,14 +344,16 @@ function render(){
  var hs=[];
  for(var k=5;k>=0;k--){var pp=periodAt(mode,offset-k);hs.push({l:pp.short,v:summarize(pp).profit})}
  var mx=Math.max.apply(null,hs.map(function(x){return Math.abs(x.v)}).concat([1]));
- h+='<h2>Profit trend, last 6 '+(mode==='week'?'weeks':'months')+'</h2><div class="card"><div class="chart">'+hs.map(function(x){return '<div class="col"><div class="bw"><div style="height:'+Math.max(4,Math.abs(x.v)/mx*92)+'px;background:'+(x.v<0?'var(--red)':'var(--green)')+'"></div></div><div class="cl">'+x.l+'</div></div>'}).join('')+'</div></div>';
+ h+=SEC('trend');
+ h+='<h2>Profit trend, last 6 '+(mode==='week'?'weeks':'months')+'</h2><div class="card"><div class="chart">'+hs.map(function(x){return '<div class="col"><div class="bw"><div style="height:max(4px,'+(Math.abs(x.v)/mx*95.8).toFixed(1)+'%);background:'+(x.v<0?'var(--red)':'var(--green)')+'"></div></div><div class="cl">'+x.l+'</div></div>'}).join('')+'</div></div>';
+ h+=SEC('inc');
  h+='<h2>Income</h2><div class="card">';
  if(!S.bl.length)h+='<div class="label">No blocks in this '+mode+' yet.</div>';
  S.bl.forEach(function(b){
   var f=A.per[b.i],pf=S.fuel>0?Math.round(f/S.fuel*100)+'% of fuel':'';
   h+='<div class="item"><div class="top"><span>'+esc(b.id)+'</span><b class="green">+'+money(b.pay)+'</b></div><div class="sub">'+fmt(pd(b.date))+': '+num(b.miles)+' mi'+(b.dead?' (+'+num(b.dead)+' empty)':'')+(b.miles?', '+money(b.pay/b.miles)+'/mi':'')+'</div><div class="sub">Fuel '+money(f)+(pf?' ('+pf+')':'')+', after fee and fuel <b class="'+(b.pay*(1-feeRate/100)-f<0?'red':'green')+'">'+signed(b.pay*(1-feeRate/100)-f)+'</b></div><div class="acts"><button onclick="editBlock('+b.i+')">edit</button><button class="del" onclick="delBlock('+b.i+')">delete</button></div></div>';
  });
- h+='</div><h2>Expenses</h2><div class="card">';
+ h+='</div>'+SEC('exp')+'<h2>Expenses</h2><div class="card">';
  if(!S.ex.length)h+='<div class="label">No expenses in this '+mode+' yet.</div>';
  S.ex.slice().sort(function(a,b){return a.date<b.date?1:-1}).forEach(function(e){
   h+='<div class="item"><div class="top"><span>'+esc(e.cat)+(e.card?' (fuel card)':'')+'</span><b class="red">-'+money(e.amt)+'</b></div><div class="sub">'+fmt(pd(e.date))+((e.gal||e.note)?': ':'')+(e.gal?e.gal+' gal at '+money(e.amt/e.gal)+'/gal':'')+(e.gal&&e.note?', ':'')+(e.note?esc(e.note):'')+'</div><div class="acts">'+(e.rid?'<button class="ricon" aria-label="View receipt" onclick="openViewer('+e.i+',this)">'+RICON+'</button>':'')+'<button onclick="editExp('+e.i+')">edit</button><button class="del" onclick="delExp('+e.i+')">delete</button></div></div>';
@@ -305,15 +362,30 @@ function render(){
  S.ex.forEach(function(e){cats[e.cat]=(cats[e.cat]||0)+e.amt});
  if(S.fx>0)cats['Fixed costs']=S.fx;if(S.fee>0)cats['Company fee ('+feeRate+'%)']=S.fee;if(S.eld>0)cats['ELD device']=S.eld;
  var keys=Object.keys(cats),col=['var(--blue)','var(--green)','var(--yel)','var(--purple)','var(--orange)','var(--cyan)','var(--red)'],tot=keys.reduce(function(s,k){return s+cats[k]},0);
- h+='</div><h2>Where the money went</h2><div class="card">';
+ h+='</div>'+SEC('where')+'<h2>Where the money went</h2><div class="card">';
  if(!keys.length)h+='<div class="label">Nothing yet.</div>';
  keys.forEach(function(k,i){h+='<div class="item"><div class="top"><span>'+esc(k)+'</span><b class="red">-'+money(cats[k])+'</b></div><div class="bar"><div style="width:'+(cats[k]/tot*100)+'%;background:'+col[i%col.length]+'"></div></div></div>'});
  h+='</div>';
  var nD=receiptsFor(p,'diesel').length,nO=receiptsFor(p,'other').length;
+ h+=SEC('rcpt');
  h+='<h2>Receipts</h2><div class="grid2"><button class="card tile" id="tDiesel" onclick="openFolder(\'diesel\')">Diesel<span class="label">'+rcount(nD)+'</span></button><button class="card tile" id="tOther" onclick="openFolder(\'other\')">Other<span class="label">'+rcount(nO)+'</span></button></div>';
- $('dbody').innerHTML=h;
+ // Wide screens: keep each column's scroll position across re-renders of the same period (deletes, syncs).
+ var key=mode+offset,keep=WIDE_MQ.matches&&key===dashKey?['.c1','.c2','.c3'].map(function(c){var e=document.querySelector(c);return e?e.scrollTop:0}):null;
+ $('dbody').innerHTML=layoutDash(h);dashKey=key;
+ if(keep)['.c1','.c2','.c3'].forEach(function(c,k){var e=document.querySelector(c);if(e)e.scrollTop=keep[k]});
 }
 
+// Dashboard sections: render() marks where each starts; phones get them in order, wide screens in three scrolling columns.
+var WIDE_MQ=window.matchMedia?window.matchMedia('(min-width:1024px)'):{matches:false};
+if(WIDE_MQ.addEventListener)WIDE_MQ.addEventListener('change',function(){if($('dash').className!=='hidden')render()});
+var dashKey=null;
+function SEC(n){return '\u0001'+n+'\u0001'}
+function layoutDash(h){
+ var parts=h.split(/\u0001(\w+)\u0001/),sec={};
+ for(var i=1;i<parts.length;i+=2)sec[parts[i]]='<div class="d-'+parts[i]+'">'+parts[i+1]+'</div>';
+ if(!WIDE_MQ.matches)return sec.money+sec.trend+sec.inc+sec.exp+sec.where+sec.rcpt;
+ return '<div class="dcol c1">'+sec.money+'</div><div class="dcol c2">'+sec.trend+sec.where+sec.rcpt+'</div><div class="dcol c3">'+sec.inc+sec.exp+'</div>';
+}
 function setMode(m){mode=m;offset=0;$('mWeek').className=m==='week'?'on':'';$('mMonth').className=m==='month'?'on':'';render()}
 function move(n){offset+=n;render()}
 function goBlock(){show('block')}

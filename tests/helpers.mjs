@@ -8,9 +8,9 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const APP = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html')).href;
 
-export async function openApp({ signedIn = true, store = 'ok', getFails = null, data = {}, width = 375, cloud = false } = {}) {
+export async function openApp({ signedIn = true, store = 'ok', getFails = null, data = {}, width = 375, height = 812, cloud = false } = {}) {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width, height: 812 } });
+  const page = await browser.newPage({ viewport: { width, height } });
   await page.route(/gstatic\.com|jsdelivr\.net/, (r) => r.abort());
   await page.addInitScript(([signedIn, store, getFails, data]) => {
     for (const [k, v] of Object.entries(data)) localStorage.setItem('hl_' + k, JSON.stringify(v));
@@ -61,4 +61,18 @@ export async function makeBlobInPage(page, w, h, noise) {
     if (noise) { const d = x.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { const n = (Math.random() - .5) * 32; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } x.putImageData(d, 0, 0); }
     c.toBlob((b) => { window.__img = b; ok(); }, 'image/jpeg', 0.92);
   }), [w, h, noise]);
+}
+
+// 3 blocks and 10 expenses in the current week, with a target, fee and ELD set. Dates come from the app's own pay-week functions.
+export async function seedTypicalWeek(page, { extraMonthExpenses = 0 } = {}) {
+  await page.evaluate((extra) => {
+    const p = periodAt('week', 0), add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return iso(x); };
+    blocks = [0, 2, 4].map((n, k) => ({ id: 'BLK' + k, start: add(p.s, n), date: add(p.s, n), miles: 150 + k * 40, dead: 20, pay: 900 + k * 60 }));
+    const cats = ['Food', 'Tolls', 'Parking', 'Food', 'Maintenance', 'Other', 'Food', 'Tolls'];
+    expenses = cats.map((c, k) => ({ cat: c, date: add(p.s, k % 7), amt: 10 + k * 3, note: k % 2 ? 'Note ' + k : '' }));
+    expenses.push({ cat: 'Diesel', date: add(p.pay, -4), amt: 165.33, gal: 42.5 }, { cat: 'Diesel', date: add(p.pay, -6), amt: 150.1, gal: 39 });
+    const ms = periodAt('month', 0).s;
+    for (let k = 0; k < extra; k++) expenses.push({ cat: 'Food', date: add(ms, k % 20), amt: 5 + k });
+    target = 1500; feeRate = 12; eldWk = 45; saveLocal(); render();
+  }, extraMonthExpenses);
 }
