@@ -1,0 +1,54 @@
+FAIL 26a index.html:1 no :focus-visible styling anywhere | fix: A focus ring at 3:1 or better, instant
+FAIL 26a index.html:1 [1440px] focus ring 1.10:1 against what is behind it on button.on "This Week" | fix: A ring at 3:1 or better against the surface it is drawn over: --color-focus, or a ring colour per band
+FAIL 26a index.html:1 [1440px] focus ring 1.10:1 against what is behind it on button "This Month" | fix: A ring at 3:1 or better against the surface it is drawn over: --color-focus, or a ring colour per band
+FAIL 26a index.html:1 [1440px] focus ring 1.01:1 against what is behind it on button "‹" | fix: A ring at 3:1 or better against the surface it is drawn over: --color-focus, or a ring colour per band
+FAIL 26a index.html:1 [1440px] focus ring 1.01:1 against what is behind it on button "›" | fix: A ring at 3:1 or better against the surface it is drawn over: --color-focus, or a ring colour per band
+FAIL 26a index.html:1 [1440px] focus ring 1.01:1 against what is behind it on button.btn "+ Add Block" | fix: A ring at 3:1 or better against the surface it is drawn over: --color-focus, or a ring colour per band
+FAIL 26a index.html:1 [1440px] focus ring 1.01:1 against what is behind it on button.btn "+ Add Expense" | fix: A ring at 3:1 or better against the surface it is drawn over: --color-focus, or a ring colour per band
+FAIL 26a index.html:1 [1440px] focus ring 1.05:1 against what is behind it on button.on "Dashboard" | fix: A ring at 3:1 or better against the surface it is drawn over: --color-focus, or a ring colour per band
+FAIL 26a index.html:1 [1440px] focus ring 1.05:1 against what is behind it on button "Add Block" | fix: A ring at 3:1 or better against the surface it is drawn over: --color-focus, or a ring colour per band
+FAIL 26a index.html:1 [1440px] focus ring 1.05:1 against what is behind it on button "Add Expense" | fix: A ring at 3:1 or better against the surface it is drawn over: --color-focus, or a ring colour per band
+FAIL 26a index.html:1 [1440px] focus ring 1.05:1 against what is behind it on button "More" | fix: A ring at 3:1 or better against the surface it is drawn over: --color-focus, or a ring colour per band
+FAIL 34 index.html:1 no overflow-x: clip on html and body | fix: overflow-x: clip on both html and body
+FAIL 40 index.html:1 [1280px] contrast 2.88:1 against the pixels behind < 4.5:1 on button.on "This Week" | fix: Raise the contrast to threshold
+FAIL 40 index.html:1 [1280px] contrast 2.88:1 against the pixels behind < 4.5:1 on button.btn "+ Add Block" | fix: Raise the contrast to threshold
+FAIL 48 index.html:16 font-family literal "-apple-system,Helvetica,Arial,sans-…" on body | fix: Lift the value into the token block
+FAIL 48 index.html:22 colour literal #0f5a2d outside tokens (background on .hero) | fix: Lift the value into the token block
+FAIL 48 index.html:22 colour literal #1a8a47 outside tokens (background on .hero) | fix: Lift the value into the token block
+FAIL 48 index.html:23 colour literal #5a1713 outside tokens (background on .hero.neg) | fix: Lift the value into the token block
+FAIL 48 index.html:23 colour literal #8a2a24 outside tokens (background on .hero.neg) | fix: Lift the value into the token block
+FAIL 48 index.html:24 colour literal rgba(255,255,255,.8) outside tokens (color on .hero .label) | fix: Lift the value into the token block
+FAIL 48 index.html:34 colour literal #fff outside tokens (color on .seg button.on) | fix: Lift the value into the token block
+FAIL 48 index.html:37 colour literal #2a3441 outside tokens (border on input,select) | fix: Lift the value into the token block
+FAIL 48 index.html:37 colour literal #1b232d outside tokens (background on input,select) | fix: Lift the value into the token block
+FAIL 48 index.html:38 colour literal #fff outside tokens (color on .btn) | fix: Lift the value into the token block
+FAIL 48 index.html:39 colour literal #1b232d outside tokens (background on .btn.alt) | fix: Lift the value into the token block
+FAIL 48 index.html:40 colour literal #12324a outside tokens (background on .btn.scan) | fix: Lift the value into the token block
+FAIL 48 index.html:40 colour literal #8fd3ff outside tokens (color on .btn.scan) | fix: Lift the value into the token block
+FAIL 48 index.html:40 colour literal #2b6a95 outside tokens (border on .btn.scan) | fix: Lift the value into the token block
+FAIL 48 index.html:43 colour literal #1b232d outside tokens (background on .bar) | fix: Lift the value into the token block
+FAIL 48 index.html:58 colour literal #10161d outside tokens (background on .tabs) | fix: Lift the value into the token block
+FAIL 48 index.html:131 inline-style colour literal #2a3441 | fix: Lift the value into the token block
+FAIL 49a index.html:1 [320px] control "+ Add Expense" wraps to 2 lines (button.btn.alt) | fix: Shorten the label or set nowrap
+FAIL 49a index.html:1 [320px] control "Add Expense" wraps to 2 lines (button) | fix: Shorten the label or set nowrap
+FAIL 63 index.html:84 arrow glued to the label "›" | fix: A verb as the label; the link already says it goes somewhere
+REFLEX 24b index.html:17 gap: 10px (off the 4px scale) on header | fix: Use the 4px spacing scale
+REFLEX 24b index.html:20 margin: 22px 0 8px (off the 4px scale) on h2 | fix: Use the 4px spacing scale
+REFLEX 24b index.html:21 padding: 14px (off the 4px scale) on .card | fix: Use the 4px spacing scale
+REFLEX 24b index.html:30 padding: 9px 0 (off the 4px scale) on .row | fix: Use the 4px spacing scale
+REFLEX 24b index.html:30 gap: 10px (off the 4px scale) on .row | fix: Use the 4px spacing scale
+REFLEX 24b index.html:32 padding: 3px (off the 4px scale) on .seg | fix: Use the 4px spacing scale
+REFLEX 24b index.html:33 padding: 9px (off the 4px scale) on .seg button | fix: Use the 4px spacing scale
+REFLEX 24b index.html:37 margin: 6px 0 12px (off the 4px scale) on input,select | fix: Use the 4px spacing scale
+REFLEX 24b index.html:38 padding: 14px (off the 4px scale) on .btn | fix: Use the 4px spacing scale
+REFLEX 24b index.html:48 margin-top: 3px (off the 4px scale) on .sub | fix: Use the 4px spacing scale
+REFLEX 24b index.html:49 margin-top: 6px (off the 4px scale) on .acts | fix: Use the 4px spacing scale
+REFLEX 24b index.html:50 padding: 4px 14px 4px 0 (off the 4px scale) on .acts button | fix: Use the 4px spacing scale
+REFLEX 24b index.html:59 padding: 10px 4px (off the 4px scale) on .tabs button | fix: Use the 4px spacing scale
+REFLEX 26b index.html:1 no :active styling anywhere | fix: All eight states; guard: not a form control, no aria-disabled anywhere
+REFLEX 26b index.html:1 no :disabled styling anywhere | fix: All eight states; guard: not a form control, no aria-disabled anywhere
+WARN 40 index.html:34 2.88:1 < 4.5:1 on .seg button.on | fix: Raise the contrast to threshold
+WARN 40 index.html:38 2.88:1 < 4.5:1 on .btn | fix: Raise the contrast to threshold
+WARN 41 index.html:21 dark surface (L 22%) on .card sets no text colour | fix: Swap text to paper in the same rule
+WARN F3 index.html:19 no text-wrap: balance on any display head (2 head rule(s), e.g. h1) | fix: Add text-wrap: balance to h1/h2-level heads
+WARN F23 index.html:1 the document lacks a meta description | fix: Name the language, title the page in its own words, and describe it in one sentence for link previews
