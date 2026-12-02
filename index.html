@@ -136,6 +136,14 @@ textarea{margin-bottom:8px}
  .c1 .big{font-size:26px}
  .c1 .row{padding:4px 0;font-size:15px}
  .c1 .btn{padding:12px 8px;margin:0 0 8px}
+ #exp .card,#block .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"media fields" "acts acts";column-gap:24px}
+ .f-media{grid-area:media}.f-fields{grid-area:fields}.f-acts{grid-area:acts}
+ #more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start}
+ #more.hidden{display:none}
+ .rgrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+ .vbox{max-width:var(--frame)}
+ #vImg{text-align:center}
+ #vImg img{display:inline-block;width:auto;max-width:100%;max-height:calc(100vh - 160px)}
  #sync{position:fixed;bottom:40px;left:calc(var(--frame-l) + 44px);margin:0}
 }
 @media (min-width:1024px) and (max-width:1279px){:root{--side:180px}}
@@ -164,21 +172,25 @@ textarea{margin-bottom:8px}
 </section>
 
 <section id="block" class="hidden"><div class="card">
+<div class="f-media">
 <div class="label" id="bTitle">New block</div>
 <button class="btn scan" onclick="$('bFile').click()">Scan Relay screenshot</button>
 <input id="bFile" type="file" accept="image/*" class="hidden" onchange="scanBlock(this)">
 <div class="scanmsg" id="bScan"></div>
+</div><div class="f-fields">
 <label class="label" for="bId">Block ID</label><input id="bId" placeholder="e.g. 1136CN29Q">
 <label class="label" for="bStart">Start date</label><input id="bStart" type="date">
 <label class="label" for="bDate">Delivery date (decides the pay week)</label><input id="bDate" type="date">
 <label class="label" for="bMiles">Paid miles</label><input id="bMiles" type="number" inputmode="decimal" placeholder="150">
 <label class="label" for="bDead">Deadhead miles (empty miles to pickup)</label><input id="bDead" type="number" inputmode="decimal" placeholder="0">
 <label class="label" for="bPay">Payout ($)</label><input id="bPay" type="number" inputmode="decimal" placeholder="928">
+</div><div class="f-acts">
 <button class="btn" id="bBtn" onclick="saveBlock()">Save Block</button>
 <button class="btn alt hidden" id="bCancel" onclick="cancelEdit()">Cancel</button>
-</div></section>
+</div></div></section>
 
 <section id="exp" class="hidden"><div class="card">
+<div class="f-media">
 <div class="label" id="eTitle">New expense</div>
 <div class="grid2"><button class="btn scan" onclick="$('eFile').click()">Scan receipt</button><button class="btn alt" id="eAddPhoto" onclick="$('ePhoto').click()">Add photo</button></div>
 <input id="eFile" type="file" accept="image/*" class="hidden" onchange="scanReceipt(this)">
@@ -186,30 +198,33 @@ textarea{margin-bottom:8px}
 <div class="label" id="eNoPhoto"></div>
 <div id="eRcpt" class="rcpt hidden"><span class="label" id="ePrevMsg"></span><button class="rm do" id="eReplace" onclick="$('ePhoto').click()">Replace</button><button class="rm" id="eRemove" onclick="removePhoto()">Remove</button></div>
 <div class="scanmsg" id="eScan"></div>
+</div><div class="f-fields">
 <label class="label" for="eCat">Category</label><select id="eCat" onchange="catChange()"><option>Diesel</option><option>Food</option><option>Tolls</option><option>Maintenance</option><option>Parking</option><option>Other</option></select>
 <label class="label" for="eDate">Date</label><input id="eDate" type="date">
 <label class="label" for="eAmt">Total amount ($)</label><input id="eAmt" type="number" inputmode="decimal" placeholder="85.50" oninput="calcPpg()">
 <div id="gRow"><label class="label" for="eGal">Gallons (optional)</label><input id="eGal" type="number" inputmode="decimal" placeholder="42.5" oninput="calcPpg()"><div class="label" id="ppg"></div></div>
 <label class="label" for="ePaid">Paid how</label><select id="ePaid"><option>Out of pocket (cash or debit)</option><option>Fuel card (taken from Friday pay)</option></select>
 <label class="label" for="eNote">Note (optional)</label><input id="eNote" placeholder="e.g. Love's, Flagstaff">
+</div><div class="f-acts">
 <button class="btn" id="eBtn" onclick="saveExp()">Save Expense</button>
 <button class="btn alt hidden" id="eCancel" onclick="cancelEdit()">Cancel</button>
-</div></section>
+</div></div></section>
 
 <section id="more" class="hidden">
-<h2>Shared ledger</h2>
-<div class="card"><div class="label" id="acctLbl"></div><button class="btn alt signout" onclick="signOut()">Sign out</button></div>
-<h2>Weekly profit target</h2>
-<div class="card"><input id="tgtIn" aria-label="Weekly profit target" type="number" inputmode="decimal" placeholder="e.g. 1500" oninput="saveTarget()"></div>
-<h2>Company fees</h2><div class="card"><label class="label" for="feeIn">Company percentage taken from block payouts (%)</label><input id="feeIn" type="number" inputmode="decimal" placeholder="12" oninput="saveFees()"><label class="label" for="eldIn">ELD device fee per week ($)</label><input id="eldIn" type="number" inputmode="decimal" placeholder="45" oninput="saveFees()"><div class="label">The percentage comes off block payouts only. The ELD fee is charged in weeks that have at least one block.</div></div><h2>Fixed costs</h2>
+<div class="m-sec"><h2>Shared ledger</h2>
+<div class="card"><div class="label" id="acctLbl"></div><button class="btn alt signout" onclick="signOut()">Sign out</button></div></div>
+<div class="m-sec"><h2>Weekly profit target</h2>
+<div class="card"><input id="tgtIn" aria-label="Weekly profit target" type="number" inputmode="decimal" placeholder="e.g. 1500" oninput="saveTarget()"></div></div>
+<div class="m-sec"><h2>Company fees</h2><div class="card"><label class="label" for="feeIn">Company percentage taken from block payouts (%)</label><input id="feeIn" type="number" inputmode="decimal" placeholder="12" oninput="saveFees()"><label class="label" for="eldIn">ELD device fee per week ($)</label><input id="eldIn" type="number" inputmode="decimal" placeholder="45" oninput="saveFees()"><div class="label">The percentage comes off block payouts only. The ELD fee is charged in weeks that have at least one block.</div></div></div>
+<div class="m-sec"><h2>Fixed costs</h2>
 <div class="card"><div class="label">Enter each one once, like insurance or your truck payment. The app spreads them across your weeks.</div><div id="fixList"></div>
-<input id="fName" aria-label="Fixed cost name" placeholder="Name, e.g. Insurance"><input id="fAmt" aria-label="Fixed cost amount" type="number" inputmode="decimal" placeholder="Amount ($)"><select id="fFreq" aria-label="How often"><option value="month">per month</option><option value="week">per week</option><option value="year">per year</option></select><button class="btn" onclick="addFixed()">Add fixed cost</button></div>
-<h2>Truck and maintenance</h2>
+<input id="fName" aria-label="Fixed cost name" placeholder="Name, e.g. Insurance"><input id="fAmt" aria-label="Fixed cost amount" type="number" inputmode="decimal" placeholder="Amount ($)"><select id="fFreq" aria-label="How often"><option value="month">per month</option><option value="week">per week</option><option value="year">per year</option></select><button class="btn" onclick="addFixed()">Add fixed cost</button></div></div>
+<div class="m-sec"><h2>Truck and maintenance</h2>
 <div class="card"><label class="label" for="odoIn">Odometer now (miles)</label><input id="odoIn" type="number" inputmode="decimal" oninput="saveOdo()"><div class="label">Each new block adds its paid and deadhead miles to this automatically.</div></div>
 <div class="card"><div id="svcList"></div>
-<input id="sName" aria-label="Service name" placeholder="Service, e.g. Oil change"><input id="sEvery" aria-label="Miles between services" type="number" inputmode="decimal" placeholder="Every how many miles"><input id="sLast" aria-label="Odometer at last service" type="number" inputmode="decimal" placeholder="Odometer at last service"><button class="btn" onclick="addService()">Add service</button></div>
-<h2>Backup</h2>
-<div class="card"><button class="btn" onclick="exportData()">Save backup file</button><button class="btn alt" onclick="copyData()">Copy backup text</button><div class="label">Restore from pasted backup text</div><textarea id="impTxt" aria-label="Backup text to restore" rows="3"></textarea><button class="btn alt" onclick="restoreText()">Restore from text</button><div class="label">Or restore from a backup file</div><input id="imp" aria-label="Backup file to restore" type="file" accept=".json,application/json" onchange="importData(this)"><div class="label" id="storeLine"></div></div>
+<input id="sName" aria-label="Service name" placeholder="Service, e.g. Oil change"><input id="sEvery" aria-label="Miles between services" type="number" inputmode="decimal" placeholder="Every how many miles"><input id="sLast" aria-label="Odometer at last service" type="number" inputmode="decimal" placeholder="Odometer at last service"><button class="btn" onclick="addService()">Add service</button></div></div>
+<div class="m-sec"><h2>Backup</h2>
+<div class="card"><button class="btn" onclick="exportData()">Save backup file</button><button class="btn alt" onclick="copyData()">Copy backup text</button><div class="label">Restore from pasted backup text</div><textarea id="impTxt" aria-label="Backup text to restore" rows="3"></textarea><button class="btn alt" onclick="restoreText()">Restore from text</button><div class="label">Or restore from a backup file</div><input id="imp" aria-label="Backup file to restore" type="file" accept=".json,application/json" onchange="importData(this)"><div class="label" id="storeLine"></div></div></div>
 </section>
 
 <section id="rcpt" class="hidden">
