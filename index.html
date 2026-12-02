@@ -87,6 +87,11 @@ textarea{margin-bottom:8px}
 .login .intro{margin:4px 0 16px}
 .signout{margin-top:12px}
 #sync{margin-left:auto;font-size:12px}
+.rcpt{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.rcpt img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:var(--field)}
+.rcpt .label{flex:1}
+#eNoPhoto:empty{display:none}
+#eNoPhoto{margin:0 0 12px}
 @media (prefers-reduced-motion:reduce){button:not(:disabled):active{transform:none;filter:brightness(.85)}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -128,8 +133,11 @@ textarea{margin-bottom:8px}
 
 <section id="exp" class="hidden"><div class="card">
 <div class="label" id="eTitle">New expense</div>
-<button class="btn scan" onclick="$('eFile').click()">Scan receipt</button>
+<div class="grid2"><button class="btn scan" onclick="$('eFile').click()">Scan receipt</button><button class="btn alt" id="eAddPhoto" onclick="$('ePhoto').click()">Add photo</button></div>
 <input id="eFile" type="file" accept="image/*" class="hidden" onchange="scanReceipt(this)">
+<input id="ePhoto" type="file" accept="image/*" class="hidden" aria-label="Receipt photo" onchange="pickPhoto(this)">
+<div class="label" id="eNoPhoto"></div>
+<div id="eRcpt" class="rcpt hidden"><span class="label" id="ePrevMsg"></span><button class="rm do" id="eReplace" onclick="$('ePhoto').click()">Replace</button><button class="rm" id="eRemove" onclick="removePhoto()">Remove</button></div>
 <div class="scanmsg" id="eScan"></div>
 <label class="label" for="eCat">Category</label><select id="eCat" onchange="catChange()"><option>Diesel</option><option>Food</option><option>Tolls</option><option>Maintenance</option><option>Parking</option><option>Other</option></select>
 <label class="label" for="eDate">Date</label><input id="eDate" type="date">
@@ -303,23 +311,27 @@ function editBlock(i){var b=blocks[i];editB=i;show('block');$('bId').value=b.id;
 function delBlock(i){if(confirm('Delete this block?')){blocks.splice(i,1);saveAll();render()}}
 
 // ---------- expenses ----------
-function resetExp(){editE=-1;['eAmt','eGal','eNote'].forEach(function(i){$(i).value=''});$('eDate').value=iso(new Date());$('eCat').selectedIndex=0;$('ePaid').selectedIndex=0;$('ppg').textContent='';$('eTitle').textContent='New expense';$('eBtn').textContent='Save Expense';$('eCancel').className='btn alt hidden';$('eScan').textContent='';catChange()}
+function resetExp(){editE=-1;pendingR=null;dropR=false;showPreview(null);photoAvail();['eAmt','eGal','eNote'].forEach(function(i){$(i).value=''});$('eDate').value=iso(new Date());$('eCat').selectedIndex=0;$('ePaid').selectedIndex=0;$('ppg').textContent='';$('eTitle').textContent='New expense';$('eBtn').textContent='Save Expense';$('eCancel').className='btn alt hidden';$('eScan').textContent='';catChange()}
 function catChange(){$('gRow').style.display=$('eCat').value==='Diesel'?'':'none'}
 function calcPpg(){var a=parseFloat($('eAmt').value),g=parseFloat($('eGal').value);$('ppg').textContent=a>0&&g>0?money(a/g)+' per gallon':''}
 function saveExp(){
  var e={cat:$('eCat').value,date:$('eDate').value,amt:parseFloat($('eAmt').value)||0,card:$('ePaid').selectedIndex===1,note:$('eNote').value.trim()};
  if(e.cat==='Diesel')e.gal=parseFloat($('eGal').value)||0;
  if(!e.date||!e.amt){alert('Please fill in date and amount.');return}
+ var old=editE>=0?expenses[editE]:null,oldRid=old&&old.rid;
+ if(pendingR){e.rid=newRid();e.rbytes=pendingR.bytes;putReceipt(e.rid,{full:pendingR.full,thumb:pendingR.thumb,w:pendingR.w,h:pendingR.h})}
+ else if(oldRid&&!dropR){e.rid=oldRid;e.rbytes=old.rbytes}
  if(editE>=0)expenses[editE]=e;else expenses.push(e);
+ if(oldRid&&(pendingR||dropR))delReceipt(oldRid);
  saveAll();jumpTo(mode==='week'&&isFuel(e)?iso(function(x){x.setDate(x.getDate()-6);return x}(fuelPayday(pd(e.date)))):e.date);resetExp();show('dash');
 }
 function editExp(i){
- var e=expenses[i],sel=$('eCat');editE=i;show('exp');
+ var e=expenses[i],sel=$('eCat');editE=i;show('exp');loadPreview(e.rid);
  if([].slice.call(sel.options).map(function(o){return o.value}).indexOf(e.cat)<0)sel.add(new Option(e.cat));
  sel.value=e.cat;catChange();$('eDate').value=e.date;$('eAmt').value=e.amt;$('eGal').value=e.gal||'';$('ePaid').selectedIndex=e.card?1:0;$('eNote').value=e.note||'';calcPpg();
  $('eTitle').textContent='Edit expense';$('eBtn').textContent='Update Expense';$('eCancel').className='btn alt';
 }
-function delExp(i){if(confirm('Delete this expense?')){expenses.splice(i,1);saveAll();render()}}
+function delExp(i){if(confirm('Delete this expense?')){var rid=expenses[i].rid;expenses.splice(i,1);saveAll();render();if(rid)delReceipt(rid)}}
 
 // ---------- more: target, fixed costs, truck, backup ----------
 function renderMore(){
@@ -375,7 +387,7 @@ function importData(inp){
  rd.readAsText(f);
 }
 
-// ---------- scanning (reads the picture on your phone; nothing is uploaded) ----------
+// ---------- scanning (reads the picture on your phone; the photo itself is kept only when you save the expense) ----------
 var tessP=null;
 function loadTess(){
  if(window.Tesseract)return Promise.resolve();
@@ -443,6 +455,7 @@ function scanBlock(inp){
 }
 function scanReceipt(inp){
  var f=inp.files[0];inp.value='';if(!f)return;var msg=$('eScan');
+ attachPhoto(f);
  readImage(f,msg).then(function(t){
   var p=parseReceipt(t),found=[];
   if(p.cat){$('eCat').value=p.cat;catChange();found.push('category')}
@@ -487,6 +500,37 @@ function receiptStore(){
   del:function(rid){return col.doc(rid).delete()}
  };
 }
+
+var pendingR=null,dropR=false,R_DENIED="Receipt photo not saved: sharing isn't set up yet";
+function photoAvail(){var ok=canKeepPhotos();$('eAddPhoto').disabled=!ok;$('eNoPhoto').textContent=ok?'':'Sign in to keep receipt photos.'}
+function showPreview(thumb,msg){
+ var box=$('eRcpt'),img=$('ePrev');
+ if(img&&!thumb)img.remove();
+ if(thumb){if(!img){img=document.createElement('img');img.id='ePrev';img.alt='Receipt photo';box.insertBefore(img,box.firstChild)}img.src=thumb}
+ box.className=thumb||msg?'rcpt':'rcpt hidden';$('ePrevMsg').textContent=msg||'';
+}
+function loadPreview(rid){
+ if(!rid||!canKeepPhotos())return;
+ showPreview(null,'Loading photo...');
+ receiptStore().get(rid).then(function(r){if(editE>=0&&expenses[editE]&&expenses[editE].rid===rid&&!pendingR&&!dropR)showPreview(r?r.thumb:null,r?'':'Photo not available')},function(){showPreview(null,'Photo not available')});
+}
+function attachPhoto(file){
+ if(!canKeepPhotos())return Promise.resolve();
+ var btn=$('eBtn');btn.disabled=true;showPreview(null,'Shrinking photo...');
+ return compressImage(file).then(function(r){pendingR=r;dropR=false;showPreview(r.thumb)},function(e){
+  showPreview(null,e&&e.message==='too-big'?'That photo is too large to keep.':'Could not read that photo.');
+ }).then(function(){btn.disabled=false});
+}
+function pickPhoto(inp){var f=inp.files[0];inp.value='';if(f)attachPhoto(f)}
+function removePhoto(){pendingR=null;dropR=true;showPreview(null)}
+function forgetReceipt(i){var e=expenses[i];if(!e)return;delete e.rid;delete e.rbytes;saveAll();refreshView()}
+function putReceipt(rid,rec){
+ receiptStore().put(rid,rec).catch(function(){
+  for(var i=0;i<expenses.length;i++)if(expenses[i].rid===rid){forgetReceipt(i);break}
+  setSync(R_DENIED,'red');
+ });
+}
+function delReceipt(rid){try{receiptStore().del(rid).catch(function(){})}catch(e){}}
 
 // ---------- shared ledger (sign in + live sync) ----------
 var FB={apiKey:"AIzaSyDwnRsPPZBIh2XsSkhV-MR_uhrjgCqLpZ8",authDomain:"haul-ledger-81f79.firebaseapp.com",projectId:"haul-ledger-81f79",storageBucket:"haul-ledger-81f79.firebasestorage.app",messagingSenderId:"75352148819",appId:"1:75352148819:web:0249f127ef456ad97b2fa6"};
