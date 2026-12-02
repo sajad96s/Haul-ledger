@@ -10,61 +10,84 @@
 <link rel="apple-touch-icon" href="icon.png.PNG">
 <link rel="icon" href="icon.png.PNG">
 <title>Haul Ledger</title>
+<meta name="description" content="A shared ledger for box-truck blocks, fuel and expenses, showing what each Friday paycheck will be.">
 <style>
-:root{--measure:560px;--fill:#0070c9;--on-fill:#ffffff;--focus:#8fd3ff;--bg:#0b0f14;--card:#151b23;--line:#222b36;--tx:#eef2f6;--mut:#8b97a5;--blue:#0a9dff;--green:#30d158;--red:#ff453a;--yel:#ffd60a}
+/* Hallmark · checked: 2026-12-02 · genre: modern-minimal (inferred)
+ * floor: 0 FAIL · fixed: 10 (26a, 26b, 34, 40, 44d, 48, 49a, 63, 67, 24b) · structural: none printed (app scope)
+ * built: the project · redesign: polish · v2.0.0 */
+:root{
+ --measure:560px;
+ --font:-apple-system,Helvetica,Arial,sans-serif;
+ --bg:#0b0f14;--card:#151b23;--field:#1b232d;--field-line:#2a3441;--line:#222b36;--tabbar:#10161d;
+ --tx:#eef2f6;--mut:#8b97a5;--on-fill:#ffffff;--on-hero:rgba(255,255,255,.8);
+ --blue:#0a9dff;--fill:#0070c9;--focus:#8fd3ff;
+ --scan:#12324a;--scan-tx:#8fd3ff;--scan-line:#2b6a95;
+ --green:#30d158;--red:#ff453a;--yel:#ffd60a;--purple:#bf5af2;--orange:#ff9f0a;--cyan:#64d2ff;
+ --hero-a:#0f5a2d;--hero-b:#1a8a47;--hero-neg-a:#5a1713;--hero-neg-b:#8a2a24
+}
 html,body{overflow-x:clip}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,Helvetica,Arial,sans-serif;padding:calc(12px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;gap:10px;margin:0 auto 12px}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--font);padding:calc(12px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font-family:inherit}
+header{display:flex;align-items:center;gap:12px;margin:0 auto 12px}
 header,section{max-width:var(--measure);margin-inline:auto}
 :where(button,input,select,textarea):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-header img{width:40px;height:40px;border-radius:9px}
-h1{font-size:22px;margin:0}
-h2{font-size:13px;margin:22px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
-.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
-.hero{background:linear-gradient(135deg,#0f5a2d,#1a8a47)}
-.hero.neg{background:linear-gradient(135deg,#5a1713,#8a2a24)}
-.hero .label{color:rgba(255,255,255,.8)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.big{font-size:34px;font-weight:700;margin-top:2px}
-.mid{font-size:22px;font-weight:700;margin-top:2px}
+button:not(:disabled):active{transform:scale(.97)}
+button:disabled,.btn:disabled{background:var(--field);color:var(--mut);cursor:not-allowed}
+header img{width:40px;height:40px;border-radius:8px}
+h1{font-size:22px;margin:0;text-wrap:balance}
+h2{font-size:15px;font-weight:600;margin:24px 0 8px;color:var(--mut);text-wrap:balance}
+.card{background:var(--card);color:var(--tx);border-radius:16px;padding:16px;margin-bottom:12px}
+.hero{background:linear-gradient(135deg,var(--hero-a),var(--hero-b))}
+.hero.neg{background:linear-gradient(135deg,var(--hero-neg-a),var(--hero-neg-b))}
+.hero .label{color:var(--on-hero)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.big{font-size:34px;font-weight:700;margin-top:4px}
+.mid{font-size:22px;font-weight:700;margin-top:4px}
 .label{font-size:13px;color:var(--mut)}
 .green{color:var(--green)}.red{color:var(--red)}.yel{color:var(--yel)}.blue{color:var(--blue)}
-.row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);gap:10px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);gap:12px}
 .row:last-child{border-bottom:none}
-.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;margin-bottom:12px}
-.seg button{flex:1;padding:9px;border:none;border-radius:10px;background:none;color:var(--mut);font-size:15px;font-weight:600}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;padding:8px;border:none;border-radius:8px;background:none;color:var(--mut);font-size:15px;font-weight:600}
 .seg button.on{background:var(--fill);color:var(--on-fill)}
 .pnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:600}
-.pnav button{background:var(--card);color:var(--tx);border:none;border-radius:10px;padding:8px 16px;font-size:18px}
-input,select{width:100%;padding:12px;margin:6px 0 12px;border-radius:12px;border:1px solid #2a3441;background:#1b232d;color:var(--tx);font-size:16px}
-.btn{width:100%;padding:14px 8px;white-space:nowrap;border:none;border-radius:14px;background:var(--fill);color:var(--on-fill);font-size:17px;font-weight:600;margin:4px 0 8px}
-.btn.alt{background:#1b232d;color:var(--tx)}
-.btn.scan{background:#12324a;color:#8fd3ff;border:1px dashed #2b6a95}
+.pnav button{display:grid;place-items:center;background:var(--card);color:var(--tx);border:none;border-radius:8px;padding:8px 16px}
+.pnav svg{width:16px;height:16px}
+input,select,textarea{width:100%;padding:12px;margin:4px 0 12px;border-radius:12px;border:1px solid var(--field-line);background:var(--field);color:var(--tx);font-size:16px}
+textarea{margin-bottom:8px}
+.btn{width:100%;padding:16px 8px;white-space:nowrap;border:none;border-radius:16px;background:var(--fill);color:var(--on-fill);font-size:17px;font-weight:600;margin:4px 0 8px}
+.btn.alt{background:var(--field);color:var(--tx)}
+.btn.scan{background:var(--scan);color:var(--scan-tx);border:1px dashed var(--scan-line)}
 .scanmsg{font-size:13px;margin:0 0 12px;min-height:0}
 .scanmsg:empty{display:none}
-.bar{height:12px;background:#1b232d;border-radius:6px;overflow:hidden;margin-top:8px}
-.bar div{height:100%;border-radius:6px}
+.bar{height:12px;background:var(--field);border-radius:8px;overflow:hidden;margin-top:8px}
+.bar div{height:100%;border-radius:8px}
 .item{padding:12px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:none}
 .top{display:flex;justify-content:space-between;font-size:17px}
-.sub{font-size:13px;color:var(--mut);margin-top:3px}
-.acts{margin-top:6px}
-.acts button{background:none;border:none;color:var(--blue);font-size:14px;padding:4px 14px 4px 0}
+.sub{font-size:13px;color:var(--mut);margin-top:4px}
+.acts{margin-top:8px}
+.acts button{background:none;border:none;color:var(--blue);font-size:14px;padding:4px 16px 4px 0}
 .acts button.del,.rm{color:var(--red)}
 .rm{background:none;border:none;font-size:14px;padding:4px 0 4px 12px}
+.rm.do{color:var(--blue)}
 .chart{display:flex;gap:8px;align-items:flex-end;height:120px}
 .col{flex:1;text-align:center}
 .bw{height:96px;display:flex;align-items:flex-end}
-.bw div{width:100%;border-radius:6px 6px 0 0}
+.bw div{width:100%;border-radius:8px 8px 0 0}
 .cl{font-size:11px;color:var(--mut);margin-top:4px}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:#10161d;border-top:1px solid var(--line);padding:8px max(8px,calc((100% - var(--measure))/2)) calc(8px + env(safe-area-inset-bottom))}
-.tabs button{flex:1;padding:10px 2px;white-space:nowrap;border:none;background:none;color:var(--mut);font-size:13px;font-weight:600}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--tabbar);border-top:1px solid var(--line);padding:8px max(8px,calc((100% - var(--measure))/2)) calc(8px + env(safe-area-inset-bottom))}
+.tabs button{flex:1;padding:12px 2px;white-space:nowrap;border:none;background:none;color:var(--mut);font-size:13px;font-weight:600}
 .tabs button.on{color:var(--blue)}
-.hidden{display:none}
+.hidden,[hidden]{display:none !important}
 .login{position:fixed;inset:0;background:var(--bg);z-index:50;padding:calc(40px + env(safe-area-inset-top)) 16px 16px;overflow-y:auto}
 .login.hidden{display:none}
+.login .card{max-width:420px;margin:0 auto}
+.login .intro{margin:4px 0 16px}
+.signout{margin-top:12px}
 #sync{margin-left:auto;font-size:12px}
+@media (prefers-reduced-motion:reduce){button:not(:disabled):active{transform:none;filter:brightness(.85)}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -73,9 +96,9 @@ input,select{width:100%;padding:12px;margin:6px 0 12px;border-radius:12px;border
 <body>
 <header><img id="logo" src="icon.png.PNG" alt="" onerror="this.style.display='none'"><h1>Haul Ledger</h1><span id="sync" class="label"></span></header>
 
-<div id="login" class="login hidden"><div class="card" style="max-width:420px;margin:0 auto">
+<div id="login" class="login hidden"><div class="card">
 <div class="mid">Sign in</div>
-<div class="label" style="margin:4px 0 14px">You and your wife share one ledger. Sign in once and the app remembers you.</div>
+<div class="label intro">You and your wife share one ledger. Sign in once and the app remembers you.</div>
 <label class="label" for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
 <label class="label" for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password">
 <button class="btn" onclick="signIn()">Sign in</button>
@@ -84,7 +107,7 @@ input,select{width:100%;padding:12px;margin:6px 0 12px;border-radius:12px;border
 
 <section id="dash">
 <div class="seg"><button id="mWeek" class="on" onclick="setMode('week')">This Week</button><button id="mMonth" onclick="setMode('month')">This Month</button></div>
-<div class="pnav"><button onclick="move(-1)" aria-label="Previous period">&#8249;</button><span id="plabel"></span><button onclick="move(1)" aria-label="Next period">&#8250;</button></div>
+<div class="pnav"><button onclick="move(-1)" aria-label="Previous period"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><span id="plabel"></span><button onclick="move(1)" aria-label="Next period"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button></div>
 <div id="dbody"></div>
 </section>
 
@@ -120,7 +143,7 @@ input,select{width:100%;padding:12px;margin:6px 0 12px;border-radius:12px;border
 
 <section id="more" class="hidden">
 <h2>Shared ledger</h2>
-<div class="card"><div class="label" id="acctLbl"></div><button class="btn alt" style="margin-top:10px" onclick="signOut()">Sign out</button></div>
+<div class="card"><div class="label" id="acctLbl"></div><button class="btn alt signout" onclick="signOut()">Sign out</button></div>
 <h2>Weekly profit target</h2>
 <div class="card"><input id="tgtIn" aria-label="Weekly profit target" type="number" inputmode="decimal" placeholder="e.g. 1500" oninput="saveTarget()"></div>
 <h2>Company fees</h2><div class="card"><label class="label" for="feeIn">Company percentage taken from block payouts (%)</label><input id="feeIn" type="number" inputmode="decimal" placeholder="12" oninput="saveFees()"><label class="label" for="eldIn">ELD device fee per week ($)</label><input id="eldIn" type="number" inputmode="decimal" placeholder="45" oninput="saveFees()"><div class="label">The percentage comes off block payouts only. The ELD fee is charged in weeks that have at least one block.</div></div><h2>Fixed costs</h2>
@@ -131,7 +154,7 @@ input,select{width:100%;padding:12px;margin:6px 0 12px;border-radius:12px;border
 <div class="card"><div id="svcList"></div>
 <input id="sName" aria-label="Service name" placeholder="Service, e.g. Oil change"><input id="sEvery" aria-label="Miles between services" type="number" inputmode="decimal" placeholder="Every how many miles"><input id="sLast" aria-label="Odometer at last service" type="number" inputmode="decimal" placeholder="Odometer at last service"><button class="btn" onclick="addService()">Add service</button></div>
 <h2>Backup</h2>
-<div class="card"><button class="btn" onclick="exportData()">Save backup file</button><button class="btn alt" onclick="copyData()">Copy backup text</button><div class="label">Restore from pasted backup text</div><textarea id="impTxt" aria-label="Backup text to restore" rows="3" style="width:100%;padding:10px;margin:6px 0 8px;border-radius:12px;border:1px solid #2a3441;background:#1b232d;color:#eef2f6"></textarea><button class="btn alt" onclick="restoreText()">Restore from text</button><div class="label">Or restore from a backup file</div><input id="imp" aria-label="Backup file to restore" type="file" accept=".json,application/json" onchange="importData(this)"></div>
+<div class="card"><button class="btn" onclick="exportData()">Save backup file</button><button class="btn alt" onclick="copyData()">Copy backup text</button><div class="label">Restore from pasted backup text</div><textarea id="impTxt" aria-label="Backup text to restore" rows="3"></textarea><button class="btn alt" onclick="restoreText()">Restore from text</button><div class="label">Or restore from a backup file</div><input id="imp" aria-label="Backup file to restore" type="file" accept=".json,application/json" onchange="importData(this)"></div>
 </section>
 
 <nav class="tabs">
@@ -213,7 +236,7 @@ function render(){
  if(P.bl.length||P.ex.length){var dd=S.profit-P.profit;cmp='<div class="label">'+(dd<0?'Down ':'Up ')+money(dd)+' vs last '+mode+'</div>'}
  h+='<div class="card hero'+(S.profit<0?' neg':'')+'"><div class="label">Net Profit</div><div class="big">'+signed(S.profit)+'</div>'+cmp+'</div>';
  h+='<div class="grid2"><div class="card"><div class="label">Revenue</div><div class="mid green">'+signed(S.income)+'</div></div><div class="card"><div class="label">Expenses</div><div class="mid'+(zero(S.spent+S.fx+S.fee+S.eld)?'':' red')+'">'+neg(S.spent+S.fx+S.fee+S.eld)+'</div></div></div>';
- h+='<div class="card"><div class="label">'+(mode==='week'?'Arriving in your account':'Landed in your account')+'</div><div class="big'+(S.arriving<0?' red':'')+'">'+(S.arriving<0?'-':'')+money(S.arriving)+'</div><div class="label">'+(mode==='week'?'Payday: Friday '+fmt(p.pay)+' &middot; blocks '+fmt(p.s)+' - '+fmt(p.e)+', fuel '+fmt(new Date(p.pay.getFullYear(),p.pay.getMonth(),p.pay.getDate()-8))+' - '+fmt(new Date(p.pay.getFullYear(),p.pay.getMonth(),p.pay.getDate()-2)):'After company fee, ELD and fuel card')+'</div></div>';
+ h+='<div class="card"><div class="label">'+(mode==='week'?'Arriving in your account':'Landed in your account')+'</div><div class="big'+(S.arriving<0?' red':'')+'">'+(S.arriving<0?'-':'')+money(S.arriving)+'</div><div class="label">'+(mode==='week'?'Payday Friday '+fmt(p.pay)+': blocks '+fmt(p.s)+' - '+fmt(p.e)+', fuel '+fmt(new Date(p.pay.getFullYear(),p.pay.getMonth(),p.pay.getDate()-8))+' - '+fmt(new Date(p.pay.getFullYear(),p.pay.getMonth(),p.pay.getDate()-2)):'After company fee, ELD and fuel card')+'</div></div>';
  h+='<div class="grid2"><button class="btn" onclick="goBlock()">+ Add Block</button><button class="btn alt" onclick="goExp()">+ Add Expense</button></div>';
  var tg=target*S.days/7;
  h+='<div class="card"><div class="label">Profit target</div>';
@@ -233,17 +256,17 @@ function render(){
  if(!S.bl.length)h+='<div class="label">No blocks in this '+mode+' yet.</div>';
  S.bl.forEach(function(b){
   var f=A.per[b.i],pf=S.fuel>0?Math.round(f/S.fuel*100)+'% of fuel':'';
-  h+='<div class="item"><div class="top"><span>'+esc(b.id)+'</span><b class="green">+'+money(b.pay)+'</b></div><div class="sub">'+fmt(pd(b.date))+' &middot; '+num(b.miles)+' mi'+(b.dead?' (+'+num(b.dead)+' empty)':'')+(b.miles?' &middot; '+money(b.pay/b.miles)+'/mi':'')+'</div><div class="sub">Fuel '+money(f)+(pf?' ('+pf+')':'')+' &middot; After fee and fuel <b class="'+(b.pay*(1-feeRate/100)-f<0?'red':'green')+'">'+signed(b.pay*(1-feeRate/100)-f)+'</b></div><div class="acts"><button onclick="editBlock('+b.i+')">edit</button><button class="del" onclick="delBlock('+b.i+')">delete</button></div></div>';
+  h+='<div class="item"><div class="top"><span>'+esc(b.id)+'</span><b class="green">+'+money(b.pay)+'</b></div><div class="sub">'+fmt(pd(b.date))+': '+num(b.miles)+' mi'+(b.dead?' (+'+num(b.dead)+' empty)':'')+(b.miles?', '+money(b.pay/b.miles)+'/mi':'')+'</div><div class="sub">Fuel '+money(f)+(pf?' ('+pf+')':'')+', after fee and fuel <b class="'+(b.pay*(1-feeRate/100)-f<0?'red':'green')+'">'+signed(b.pay*(1-feeRate/100)-f)+'</b></div><div class="acts"><button onclick="editBlock('+b.i+')">edit</button><button class="del" onclick="delBlock('+b.i+')">delete</button></div></div>';
  });
  h+='</div><h2>Expenses</h2><div class="card">';
  if(!S.ex.length)h+='<div class="label">No expenses in this '+mode+' yet.</div>';
  S.ex.slice().sort(function(a,b){return a.date<b.date?1:-1}).forEach(function(e){
-  h+='<div class="item"><div class="top"><span>'+esc(e.cat)+(e.card?' (fuel card)':'')+'</span><b class="red">-'+money(e.amt)+'</b></div><div class="sub">'+fmt(pd(e.date))+(e.gal?' &middot; '+e.gal+' gal &middot; '+money(e.amt/e.gal)+'/gal':'')+(e.note?' &middot; '+esc(e.note):'')+'</div><div class="acts"><button onclick="editExp('+e.i+')">edit</button><button class="del" onclick="delExp('+e.i+')">delete</button></div></div>';
+  h+='<div class="item"><div class="top"><span>'+esc(e.cat)+(e.card?' (fuel card)':'')+'</span><b class="red">-'+money(e.amt)+'</b></div><div class="sub">'+fmt(pd(e.date))+((e.gal||e.note)?': ':'')+(e.gal?e.gal+' gal at '+money(e.amt/e.gal)+'/gal':'')+(e.gal&&e.note?', ':'')+(e.note?esc(e.note):'')+'</div><div class="acts"><button onclick="editExp('+e.i+')">edit</button><button class="del" onclick="delExp('+e.i+')">delete</button></div></div>';
  });
  var cats={};
  S.ex.forEach(function(e){cats[e.cat]=(cats[e.cat]||0)+e.amt});
  if(S.fx>0)cats['Fixed costs']=S.fx;if(S.fee>0)cats['Company fee ('+feeRate+'%)']=S.fee;if(S.eld>0)cats['ELD device']=S.eld;
- var keys=Object.keys(cats),col=['#0a9dff','#30d158','#ffd60a','#bf5af2','#ff9f0a','#64d2ff','#ff453a'],tot=keys.reduce(function(s,k){return s+cats[k]},0);
+ var keys=Object.keys(cats),col=['var(--blue)','var(--green)','var(--yel)','var(--purple)','var(--orange)','var(--cyan)','var(--red)'],tot=keys.reduce(function(s,k){return s+cats[k]},0);
  h+='</div><h2>Where the money went</h2><div class="card">';
  if(!keys.length)h+='<div class="label">Nothing yet.</div>';
  keys.forEach(function(k,i){h+='<div class="item"><div class="top"><span>'+esc(k)+'</span><b class="red">-'+money(cats[k])+'</b></div><div class="bar"><div style="width:'+(cats[k]/tot*100)+'%;background:'+col[i%col.length]+'"></div></div></div>'});
@@ -302,10 +325,10 @@ function delExp(i){if(confirm('Delete this expense?')){expenses.splice(i,1);save
 function renderMore(){
  $('acctLbl').textContent=user?'Signed in as '+user.email+'. Changes sync to both phones.':'Not signed in. Working on this phone only.';
  $('tgtIn').value=target||'';$('feeIn').value=feeRate;$('eldIn').value=eldWk;$('odoIn').value=odo||'';
- $('fixList').innerHTML=fixed.map(function(f,i){return '<div class="row"><span>'+esc(f.name)+'<br><span class="label">'+money(f.amt)+' per '+f.freq+' &middot; about '+money(f.freq==='week'?f.amt:f.freq==='year'?f.amt/52:f.amt*12/52)+' a week</span></span><button class="rm" onclick="delFixed('+i+')">remove</button></div>'}).join('')||'<div class="label">None yet.</div>';
+ $('fixList').innerHTML=fixed.map(function(f,i){return '<div class="row"><span>'+esc(f.name)+'<br><span class="label">'+money(f.amt)+' per '+f.freq+', about '+money(f.freq==='week'?f.amt:f.freq==='year'?f.amt/52:f.amt*12/52)+' a week</span></span><button class="rm" onclick="delFixed('+i+')">remove</button></div>'}).join('')||'<div class="label">None yet.</div>';
  $('svcList').innerHTML=services.map(function(s,i){
   var left=s.last+s.every-odo,cl=left<0?'red':left<=500?'yel':'green',t=left<0?'Overdue by '+num(-left)+' mi':'Due in '+num(left)+' mi';
-  return '<div class="row"><span>'+esc(s.name)+'<br><span class="label">every '+num(s.every)+' mi &middot; last at '+num(s.last)+'</span></span><span style="text-align:right"><b class="'+cl+'">'+t+'</b><br><button class="rm" style="color:var(--blue)" onclick="doneSvc('+i+')">done</button><button class="rm" onclick="delSvc('+i+')">remove</button></span></div>';
+  return '<div class="row"><span>'+esc(s.name)+'<br><span class="label">every '+num(s.every)+' mi, last at '+num(s.last)+'</span></span><span style="text-align:right"><b class="'+cl+'">'+t+'</b><br><button class="rm do" onclick="doneSvc('+i+')">done</button><button class="rm" onclick="delSvc('+i+')">remove</button></span></div>';
  }).join('')||'<div class="label">No services yet.</div>';
 }
 function saveFees(){feeRate=parseFloat($('feeIn').value)||0;eldWk=parseFloat($('eldIn').value)||0;saveAll()}function saveTarget(){target=parseFloat($('tgtIn').value)||0;saveAll()}
