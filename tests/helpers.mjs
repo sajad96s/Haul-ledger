@@ -62,3 +62,17 @@ export async function makeBlobInPage(page, w, h, noise) {
     c.toBlob((b) => { window.__img = b; ok(); }, 'image/jpeg', 0.92);
   }), [w, h, noise]);
 }
+
+// 3 blocks and 10 expenses in the current week, with a target, fee and ELD set. Dates come from the app's own pay-week functions.
+export async function seedTypicalWeek(page, { extraMonthExpenses = 0 } = {}) {
+  await page.evaluate((extra) => {
+    const p = periodAt('week', 0), add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return iso(x); };
+    blocks = [0, 2, 4].map((n, k) => ({ id: 'BLK' + k, start: add(p.s, n), date: add(p.s, n), miles: 150 + k * 40, dead: 20, pay: 900 + k * 60 }));
+    const cats = ['Food', 'Tolls', 'Parking', 'Food', 'Maintenance', 'Other', 'Food', 'Tolls'];
+    expenses = cats.map((c, k) => ({ cat: c, date: add(p.s, k % 7), amt: 10 + k * 3, note: k % 2 ? 'Note ' + k : '' }));
+    expenses.push({ cat: 'Diesel', date: add(p.pay, -4), amt: 165.33, gal: 42.5 }, { cat: 'Diesel', date: add(p.pay, -6), amt: 150.1, gal: 39 });
+    const ms = periodAt('month', 0).s;
+    for (let k = 0; k < extra; k++) expenses.push({ cat: 'Food', date: add(ms, k % 20), amt: 5 + k });
+    target = 1500; feeRate = 12; eldWk = 45; saveLocal(); render();
+  }, extraMonthExpenses);
+}
