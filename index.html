@@ -344,22 +344,22 @@ function editBlock(i){var b=blocks[i];editB=i;show('block');$('bId').value=b.id;
 function delBlock(i){if(confirm('Delete this block?')){blocks.splice(i,1);saveAll();render()}}
 
 // ---------- expenses ----------
-function resetExp(){editE=-1;pendingR=null;dropR=false;showPreview(null);photoAvail();['eAmt','eGal','eNote'].forEach(function(i){$(i).value=''});$('eDate').value=iso(new Date());$('eCat').selectedIndex=0;$('ePaid').selectedIndex=0;$('ppg').textContent='';$('eTitle').textContent='New expense';$('eBtn').textContent='Save Expense';$('eCancel').className='btn alt hidden';$('eScan').textContent='';catChange()}
+function resetExp(){editE=-1;editSnap=null;rGen++;$('eBtn').disabled=false;pendingR=null;dropR=false;showPreview(null);photoAvail();['eAmt','eGal','eNote'].forEach(function(i){$(i).value=''});$('eDate').value=iso(new Date());$('eCat').selectedIndex=0;$('ePaid').selectedIndex=0;$('ppg').textContent='';$('eTitle').textContent='New expense';$('eBtn').textContent='Save Expense';$('eCancel').className='btn alt hidden';$('eScan').textContent='';catChange()}
 function catChange(){$('gRow').style.display=$('eCat').value==='Diesel'?'':'none'}
 function calcPpg(){var a=parseFloat($('eAmt').value),g=parseFloat($('eGal').value);$('ppg').textContent=a>0&&g>0?money(a/g)+' per gallon':''}
 function saveExp(){
  var e={cat:$('eCat').value,date:$('eDate').value,amt:parseFloat($('eAmt').value)||0,card:$('ePaid').selectedIndex===1,note:$('eNote').value.trim()};
  if(e.cat==='Diesel')e.gal=parseFloat($('eGal').value)||0;
  if(!e.date||!e.amt){alert('Please fill in date and amount.');return}
- var old=editE>=0?expenses[editE]:null,oldRid=old&&old.rid;
- if(pendingR){e.rid=newRid();e.rbytes=pendingR.bytes;putReceipt(e.rid,{full:pendingR.full,thumb:pendingR.thumb,w:pendingR.w,h:pendingR.h})}
+ var at=findEdited(),old=at>=0?expenses[at]:null,oldRid=old&&old.rid;
+ if(pendingR&&canKeepPhotos()){e.rid=newRid();e.rbytes=pendingR.bytes;putReceipt(e.rid,{full:pendingR.full,thumb:pendingR.thumb,w:pendingR.w,h:pendingR.h},oldRid?{rid:oldRid,rbytes:old.rbytes}:null)}
  else if(oldRid&&!dropR){e.rid=oldRid;e.rbytes=old.rbytes}
- if(editE>=0)expenses[editE]=e;else expenses.push(e);
- if(oldRid&&(pendingR||dropR))delReceipt(oldRid);
+ if(at>=0)expenses[at]=e;else expenses.push(e);
+ if(oldRid&&dropR&&!e.rid)delReceipt(oldRid);
  saveAll();jumpTo(mode==='week'&&isFuel(e)?iso(function(x){x.setDate(x.getDate()-6);return x}(fuelPayday(pd(e.date)))):e.date);resetExp();show('dash');
 }
 function editExp(i){
- var e=expenses[i],sel=$('eCat');editE=i;show('exp');loadPreview(e.rid);
+ var e=expenses[i],sel=$('eCat');resetExp();editE=i;editSnap={rid:e.rid,cat:e.cat,date:e.date,amt:e.amt};show('exp');loadPreview(e.rid);
  if([].slice.call(sel.options).map(function(o){return o.value}).indexOf(e.cat)<0)sel.add(new Option(e.cat));
  sel.value=e.cat;catChange();$('eDate').value=e.date;$('eAmt').value=e.amt;$('eGal').value=e.gal||'';$('ePaid').selectedIndex=e.card?1:0;$('eNote').value=e.note||'';calcPpg();
  $('eTitle').textContent='Edit expense';$('eBtn').textContent='Update Expense';$('eCancel').className='btn alt';
@@ -537,7 +537,7 @@ function receiptStore(){
  };
 }
 
-var pendingR=null,dropR=false,R_DENIED="Receipt photo not saved: sharing isn't set up yet";
+var editSnap=null,rGen=0,rNotice='',pendingR=null,dropR=false,R_DENIED="Receipt photo not saved: sharing isn't set up yet";
 function photoAvail(){var ok=canKeepPhotos();$('eAddPhoto').disabled=!ok;$('eNoPhoto').textContent=ok?'':'Sign in to keep receipt photos.'}
 function showPreview(thumb,msg){
  var box=$('eRcpt'),img=$('ePrev');
@@ -546,24 +546,37 @@ function showPreview(thumb,msg){
  box.className=thumb||msg?'rcpt':'rcpt hidden';$('ePrevMsg').textContent=msg||'';
 }
 function loadPreview(rid){
- if(!rid||!canKeepPhotos())return;
- showPreview(null,'Loading photo...');
- receiptStore().get(rid).then(function(r){if(editE>=0&&expenses[editE]&&expenses[editE].rid===rid&&!pendingR&&!dropR)showPreview(r?r.thumb:null,r?'':'Photo not available')},function(){showPreview(null,'Photo not available')});
+ if(!rid)return;
+ var gen=rGen;showPreview(null,'Loading photo...');
+ getReceipt(rid).then(function(g){if(gen===rGen&&!pendingR&&!dropR)showPreview(g.r?g.r.thumb:null,g.r?'':RWHY[g.why])});
 }
 function attachPhoto(file){
  if(!canKeepPhotos())return Promise.resolve();
- var btn=$('eBtn');btn.disabled=true;showPreview(null,'Shrinking photo...');
- return compressImage(file).then(function(r){pendingR=r;dropR=false;showPreview(r.thumb)},function(e){
-  showPreview(null,e&&e.message==='too-big'?'That photo is too large to keep.':'Could not read that photo.');
- }).then(function(){btn.disabled=false});
+ var g=rGen,btn=$('eBtn');btn.disabled=true;showPreview(null,'Shrinking photo...');
+ return compressImage(file).then(function(r){if(g!==rGen)return;pendingR=r;dropR=false;showPreview(r.thumb)},function(e){
+  if(g!==rGen)return;showPreview(null,e&&e.message==='too-big'?'That photo is too large to keep.':'Could not read that photo.');
+ }).then(function(){if(g===rGen)btn.disabled=false});
+}
+// The expense being edited, found again by its contents in case a sync reordered the list. -1: not editing, or it is gone.
+function findEdited(){
+ if(editE<0||!editSnap)return -1;
+ var same=function(x){return x&&x.rid===editSnap.rid&&x.cat===editSnap.cat&&x.date===editSnap.date&&x.amt===editSnap.amt};
+ if(same(expenses[editE]))return editE;
+ for(var i=0;i<expenses.length;i++)if(same(expenses[i]))return i;
+ return -1;
 }
 function pickPhoto(inp){var f=inp.files[0];inp.value='';if(f)attachPhoto(f)}
 function removePhoto(){pendingR=null;dropR=true;showPreview(null)}
 function forgetReceipt(i){var e=expenses[i];if(!e)return;delete e.rid;delete e.rbytes;saveAll();refreshView()}
-function putReceipt(rid,rec){
- receiptStore().put(rid,rec).catch(function(){
-  for(var i=0;i<expenses.length;i++)if(expenses[i].rid===rid){forgetReceipt(i);break}
-  setSync(R_DENIED,'red');
+// prev: the photo this one replaces. It is deleted only once the new one is stored, and restored if storing fails.
+function putReceipt(rid,rec,prev){
+ var p;try{p=receiptStore().put(rid,rec)}catch(err){p=Promise.reject(err)}
+ p.then(function(){if(prev)delReceipt(prev.rid);if(rNotice){rNotice='';setSync('')}},function(){
+  for(var i=0;i<expenses.length;i++)if(expenses[i].rid===rid){
+   if(prev){expenses[i].rid=prev.rid;expenses[i].rbytes=prev.rbytes;saveAll();refreshView()}else forgetReceipt(i);
+   break;
+  }
+  rNotice=R_DENIED;setSync(R_DENIED,'red');
  });
 }
 function delReceipt(rid){try{receiptStore().del(rid).catch(function(){})}catch(e){}}
@@ -575,7 +588,13 @@ function rcount(n){return n===0?'No receipts':n===1?'1 receipt':n+' receipts'}
 function receiptsFor(p,folder){
  return summarize(p).ex.filter(function(e){return e.rid&&((e.cat==='Diesel')===(folder==='diesel'))}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.i-a.i});
 }
-function getReceipt(rid){try{return receiptStore().get(rid).catch(function(){return null})}catch(e){return Promise.resolve(null)}}
+var RWHY={missing:'Photo not available',offline:'Photo will load when you have signal',signedout:'Sign in to see photos'};
+// Resolves {r} with the receipt, or {why} naming why it cannot be shown. Never rejects.
+function getReceipt(rid){
+ if(!canKeepPhotos())return Promise.resolve({why:'signedout'});
+ try{return receiptStore().get(rid).then(function(r){return r?{r:r}:{why:'missing'}},function(e){return {why:e&&e.code==='unavailable'?'offline':'missing'}})}
+ catch(e){return Promise.resolve({why:'missing'})}
+}
 function rlabel(e){return money(e.amt)+', '+fmt(pd(e.date))}
 function openFolder(folder){
  folderP=periodAt(mode,offset);
@@ -585,10 +604,10 @@ function openFolder(folder){
  $('rSub').textContent=folderP.label;
  $('rGrid').innerHTML=list.length?list.map(function(e){return '<button class="thumb" data-i="'+e.i+'" onclick="openViewer('+e.i+',this)"><span class="ph">Loading...</span><span>'+esc(rlabel(e))+'</span></button>'}).join(''):'<div class="label">'+rcount(0)+'.</div>';
  list.forEach(function(e){
-  getReceipt(e.rid).then(function(r){
-   var b=document.querySelector('#rGrid .thumb[data-i="'+e.i+'"]');if(!b)return;
+  getReceipt(e.rid).then(function(g){
+   var r=g.r,b=document.querySelector('#rGrid .thumb[data-i="'+e.i+'"]');if(!b)return;
    var ph=b.querySelector('.ph');if(!ph)return;
-   if(r&&r.thumb){var img=document.createElement('img');img.alt='';img.src=r.thumb;b.replaceChild(img,ph)}else ph.textContent='Photo not available';
+   if(r&&r.thumb){var img=document.createElement('img');img.alt='';img.src=r.thumb;b.replaceChild(img,ph)}else ph.textContent=RWHY[g.why]||RWHY.missing;
   });
  });
  window.scrollTo(0,0);
@@ -599,10 +618,10 @@ function openViewer(i,from){
  $('vMeta').textContent=fmt(pd(e.date))+(e.note?', '+e.note:'');
  $('vImg').innerHTML='<div class="ph">Loading...</div>';
  $('viewer').className='viewer';$('vClose').focus();
- getReceipt(e.rid).then(function(r){
-  if($('viewer').className!=='viewer')return;
+ getReceipt(e.rid).then(function(g){
+  var r=g.r;if($('viewer').className!=='viewer')return;
   if(r&&r.full){var img=document.createElement('img');img.alt='Receipt photo, '+e.cat+', '+money(e.amt);img.src=r.full;$('vImg').innerHTML='';$('vImg').appendChild(img)}
-  else $('vImg').innerHTML='<div class="ph">Photo not available</div>';
+  else $('vImg').innerHTML='<div class="ph">'+(RWHY[g.why]||RWHY.missing)+'</div>';
  });
 }
 function closeViewer(){$('viewer').className='viewer hidden';$('vImg').innerHTML='';if(viewerFrom&&document.body.contains(viewerFrom))viewerFrom.focus();viewerFrom=null}
@@ -611,7 +630,7 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&$('viewer
 // ---------- shared ledger (sign in + live sync) ----------
 var FB={apiKey:"AIzaSyDwnRsPPZBIh2XsSkhV-MR_uhrjgCqLpZ8",authDomain:"haul-ledger-81f79.firebaseapp.com",projectId:"haul-ledger-81f79",storageBucket:"haul-ledger-81f79.firebasestorage.app",messagingSenderId:"75352148819",appId:"1:75352148819:web:0249f127ef456ad97b2fa6"};
 var auth=null,db=null,ref=null,user=null,unsub=null,pushT=null;
-function setSync(t,c){var s=$('sync');s.textContent=t;s.className='label '+(c||'')}
+function setSync(t,c){if(rNotice&&t!==rNotice&&!/^(Not|Sync error)/.test(t)){t=rNotice;c='red'}var s=$('sync');s.textContent=t;s.className='label '+(c||'')}
 function refreshView(){if($('dash').className!=='hidden')render();if($('more').className!=='hidden')renderMore()}
 function pushCloud(delay){
  if(!ref)return;

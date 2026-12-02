@@ -8,11 +8,11 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const APP = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html')).href;
 
-export async function openApp({ signedIn = true, store = 'ok', data = {}, width = 375 } = {}) {
+export async function openApp({ signedIn = true, store = 'ok', getFails = null, data = {}, width = 375, cloud = false } = {}) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width, height: 812 } });
   await page.route(/gstatic\.com|jsdelivr\.net/, (r) => r.abort());
-  await page.addInitScript(([signedIn, store, data]) => {
+  await page.addInitScript(([signedIn, store, getFails, data]) => {
     for (const [k, v] of Object.entries(data)) localStorage.setItem('hl_' + k, JSON.stringify(v));
     const m = new Map();
     window.__HL_TEST__ = {
@@ -24,12 +24,18 @@ export async function openApp({ signedIn = true, store = 'ok', data = {}, width 
           if (store === 'denied') return Promise.reject({ code: 'permission-denied' });
           m.set(rid, rec); return Promise.resolve();
         },
-        get(rid) { return Promise.resolve(m.has(rid) ? m.get(rid) : null); },
+        get(rid) { if (getFails) return Promise.reject({ code: getFails }); return Promise.resolve(m.has(rid) ? m.get(rid) : null); },
         del(rid) { m.delete(rid); return Promise.resolve(); },
       },
     };
-  }, [signedIn, store, data]);
+  }, [signedIn, store, getFails, data]);
   await page.goto(APP);
+  // cloud: stand in for a signed-in Firestore ledger so pushCloud() and its setSync() calls really run.
+  if (cloud) await page.evaluate(() => {
+    window.firebase = { firestore: { FieldValue: { serverTimestamp: () => 0 } } };
+    user = { email: 'test@example.com' };
+    ref = { set: () => Promise.resolve(), collection: () => { throw new Error('use the test store'); } };
+  });
   return { browser, page };
 }
 

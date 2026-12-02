@@ -201,3 +201,81 @@ test('storage: warns at 80%', () => withApp(withBytes([900000000]), async (page)
   assert.ok((await page.getAttribute('#storeLine', 'class')).split(' ').includes('yel'));
   assert.ok((await page.textContent('#storeLine')).includes('Storage is getting full.'));
 }));
+
+// ---------- Final review fixes ----------
+const R_DENIED = "Receipt photo not saved: sharing isn't set up yet";
+
+test('fix: not-saved message survives the ledger push', () => withApp({ store: 'denied', cloud: true }, async (page) => {
+  await newExpenseWithPhoto(page);
+  await page.waitForTimeout(1500);
+  assert.equal(await page.textContent('#sync'), R_DENIED);
+}));
+
+test('fix: a late photo does not land on another form', { timeout: 60000 }, () => withApp({}, async (page) => {
+  await page.evaluate(() => show('exp'));
+  await page.setInputFiles('#ePhoto', { name: 'r.png', mimeType: 'image/png', buffer: await makeImage(page, 4000, 3000, { noise: true }) });
+  await page.evaluate(() => { show('dash'); show('exp'); });
+  await page.waitForTimeout(4000);
+  assert.equal(await page.evaluate(() => pendingR), null);
+  assert.equal(await page.$('#ePrev'), null);
+  assert.equal(await page.isDisabled('#eBtn'), false);
+}));
+
+test('fix: a photo from an abandoned new form does not move to an edit', () => withApp(withOld, async (page) => {
+  await seedOld(page);
+  await page.evaluate(() => show('exp'));
+  await addPhoto(page);
+  await page.evaluate(() => show('dash'));
+  await page.evaluate(() => editExp(0));
+  await page.click('#eBtn');
+  assert.deepEqual(await storeKeys(page), ['old']);
+  assert.equal((await exps(page))[0].rid, 'old');
+}));
+
+test('fix: save after sign-out keeps the expense', () => withApp({}, async (page) => {
+  await page.evaluate(() => show('exp'));
+  await addPhoto(page);
+  await page.evaluate(() => { window.__HL_TEST__.user = null; window.__HL_TEST__.store = null; ref = null; user = null; });
+  await page.fill('#eAmt', '42.10');
+  await page.click('#eBtn');
+  const e = await exps(page);
+  assert.equal(e.length, 1);
+  assert.equal(e[0].rid, undefined);
+  assert.equal(await page.isVisible('#dash'), true);
+}));
+
+test('fix: a sync that reorders expenses during an edit deletes only the edited photo', () => withApp({ data: { expenses: [
+  { cat: 'Food', date: today(), amt: 10, rid: 'a', rbytes: 5 }, { cat: 'Tolls', date: today(), amt: 6, rid: 'b', rbytes: 5 }] } }, async (page) => {
+  await page.evaluate(() => { const m = window.__HL_TEST__.store.m; m.set('a', { thumb: 'x', full: 'x' }); m.set('b', { thumb: 'x', full: 'x' }); });
+  await page.evaluate(() => editExp(0));
+  await page.evaluate(() => { const d = JSON.parse(backup()); d.expenses.reverse(); setData(d); });
+  await page.click('#eRemove');
+  await page.click('#eBtn');
+  await page.waitForFunction(() => !window.__HL_TEST__.store.m.has('a'));
+  assert.deepEqual(await storeKeys(page), ['b']);
+  const e = await exps(page);
+  assert.equal(e.find((x) => x.cat === 'Tolls').rid, 'b');
+  assert.equal(e.find((x) => x.cat === 'Food').rid, undefined);
+}));
+
+test('fix: a failed replace keeps the old photo', () => withApp({ ...withOld, store: 'denied' }, async (page) => {
+  await seedOld(page);
+  await page.evaluate(() => editExp(0));
+  await addPhoto(page);
+  await page.click('#eBtn');
+  await page.waitForFunction((t) => document.getElementById('sync').textContent === t, R_DENIED);
+  assert.deepEqual(await storeKeys(page), ['old']);
+  assert.equal((await exps(page))[0].rid, 'old');
+}));
+
+test('fix: signed out, a folder says to sign in', () => withApp({ signedIn: false }, async (page) => {
+  await seedWeek(page);
+  await page.click('#tOther');
+  await page.locator('#rGrid .thumb', { hasText: 'Sign in to see photos' }).first().waitFor();
+}));
+
+test('fix: offline, an uncached photo says it will load later', () => withApp({ getFails: 'unavailable' }, async (page) => {
+  await seedWeek(page);
+  await page.click('#tOther');
+  await page.locator('#rGrid .thumb', { hasText: 'Photo will load when you have signal' }).first().waitFor();
+}));
