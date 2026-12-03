@@ -49,10 +49,10 @@ service cloud.firestore {
           && request.resource.data.endpoint is string
           && request.resource.data.endpoint.size() <= 1000
           && request.resource.data.endpoint.matches('^https://.*')
-          && request.resource.data.keys is map
-          && request.resource.data.keys.keys().hasOnly(['p256dh', 'auth'])
-          && request.resource.data.keys.p256dh is string && request.resource.data.keys.p256dh.size() <= 200
-          && request.resource.data.keys.auth is string && request.resource.data.keys.auth.size() <= 100
+          && request.resource.data['keys'] is map
+          && request.resource.data['keys'].keys().hasOnly(['p256dh', 'auth'])
+          && request.resource.data['keys'].p256dh is string && request.resource.data['keys'].p256dh.size() <= 200
+          && request.resource.data['keys'].auth is string && request.resource.data['keys'].auth.size() <= 100
           && request.resource.data.by == request.auth.token.email;
       }
     }

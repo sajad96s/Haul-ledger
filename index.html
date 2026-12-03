@@ -737,7 +737,9 @@ function pushId(endpoint){return crypto.subtle.digest('SHA-256',new TextEncoder(
 function pushSignedIn(){return window.__HL_TEST__?!!window.__HL_TEST__.user:!!user}
 function pushOnHere(){return !!ld('hl_push',false)}
 function pushSetHere(on){try{if(on)localStorage.setItem('hl_push','true');else localStorage.removeItem('hl_push')}catch(e){}}
-var pushMsg='';
+var pushMsg='',pushWait=8000;
+// With offline persistence on, a Firestore write with no signal never settles, so give up after pushWait ms.
+function pushTimed(pr){return new Promise(function(ok,no){var t=setTimeout(function(){no(new Error('timeout'))},pushWait);pr.then(function(v){clearTimeout(t);ok(v)},function(e){clearTimeout(t);no(e)})})}
 function pushState(){
  var p=pushApi();
  if(!p.supported())return Promise.resolve('unsupported');
@@ -763,16 +765,20 @@ function renderPush(){
 }
 function pushToggle(){
  var p=pushApi(),b=$('pushBtn');b.disabled=true;pushMsg='';
- return pushState().then(function(st){
-  if(st==='on')return pushOff();
-  if(st!=='off')return;
-  return p.request().then(function(perm){
-   if(perm!=='granted')return;
-   return p.subscribe().then(function(s){
-    return pushId(s.endpoint).then(function(id){return pushDocs().put(id,s)}).then(function(){pushSetHere(true)},function(){
-     pushMsg='Could not save. Check your signal and try again.';
-     return p.unsubscribe().catch(function(){});
-    });
+ function ask(){return p.request().then(function(perm){return perm==='granted'?'subscribe':'stop'})}
+ // iOS only shows the permission prompt from a tap, so a first-time request goes out in this same tick.
+ var next=p.supported()&&pushSignedIn()&&p.permission()==='default'?ask():pushState().then(function(st){
+  if(st==='on')return 'off';
+  if(st!=='off')return 'stop';
+  return p.permission()==='granted'?'subscribe':ask();
+ });
+ return next.then(function(act){
+  if(act==='off')return pushOff();
+  if(act!=='subscribe')return;
+  return p.subscribe().then(function(s){
+   return pushId(s.endpoint).then(function(id){return pushTimed(pushDocs().put(id,s))}).then(function(){pushSetHere(true)},function(){
+    pushMsg='Could not save. Check your signal and try again.';
+    return p.unsubscribe().catch(function(){});
    });
   });
  }).catch(function(){pushMsg='Could not turn on notifications. Try again.'}).then(function(){b.disabled=false;return renderPush()});
@@ -783,7 +789,7 @@ function pushOff(){
  if(!p.supported())return Promise.resolve();
  return p.current().catch(function(){return null}).then(function(s){
   if(!s)return;
-  return pushId(s.endpoint).then(function(id){return pushDocs().del(id)}).catch(function(){}).then(function(){return p.unsubscribe()}).catch(function(){});
+  return pushId(s.endpoint).then(function(id){return pushTimed(pushDocs().del(id))}).catch(function(){}).then(function(){return p.unsubscribe()}).catch(function(){});
  });
 }
 // On launch: re-save the subscription in case iOS rotated it or the sender cleaned it up.

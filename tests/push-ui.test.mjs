@@ -116,3 +116,30 @@ test('look: card uses existing classes only', T, () => withMore({ push: {} }, as
   const before = execFileSync('git', ['show', '024bf01:index.html'], { encoding: 'utf8' });
   assert.equal(style(readFileSync(new URL('../index.html', import.meta.url), 'utf8')), style(before));
 }));
+
+// Final review fixes. With offline persistence on, a real Firestore write never settles with no signal; it doesn't reject.
+test('signOut with no signal (delete never settles) still signs out and unsubscribes', T, () => withMore({ push: { delHangs: true } }, async (page) => {
+  await click(page);
+  await page.evaluate(() => {
+    pushWait = 200;
+    window.confirm = () => true;
+    auth = { signOut() { window.__so = 1; return Promise.resolve(); } };
+    signOut();
+  });
+  await page.waitForFunction(() => window.__so === 1, null, { timeout: 5000 });
+  assert.ok((await page.evaluate(() => window.__HL_TEST__.pushLog)).includes('unsubscribe'));
+}));
+
+test('turn on with no signal (save never settles) says so and frees the button', T, () => withMore({ push: { putHangs: true } }, async (page) => {
+  await page.evaluate(() => { pushWait = 200; });
+  await click(page);
+  const c = await card(page);
+  assert.equal(c.line, LINES.saveFailed);
+  assert.equal(await page.evaluate(() => $('pushBtn').disabled), false);
+  assert.ok((await page.evaluate(() => window.__HL_TEST__.pushLog)).includes('unsubscribe'));
+}));
+
+test('turn on asks permission in the same tick as the tap (iOS user gesture)', T, () => withMore({ push: {} }, async (page) => {
+  const sync = await page.evaluate(() => { pushToggle(); return window.__HL_TEST__.pushLog.slice(); });
+  assert.ok(sync.includes('request'), JSON.stringify(sync));
+}));

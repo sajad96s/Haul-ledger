@@ -31,7 +31,7 @@ export async function openApp({ signedIn = true, store = 'ok', getFails = null, 
   }, [signedIn, store, getFails, data]);
   // push: a fake browser push adapter and subscription store, so the Notifications card can be tested on file://.
   if (push) await page.addInitScript((o) => {
-    const opt = Object.assign({ supported: true, permission: 'default', grant: 'granted', subscribeFails: false, putFails: false, delFails: false }, o);
+    const opt = Object.assign({ supported: true, permission: 'default', grant: 'granted', subscribeFails: false, putFails: false, delFails: false, putHangs: false, delHangs: false }, o);
     const log = [], map = new Map(), SUB = { endpoint: 'https://push.example/abc', keys: { p256dh: 'p', auth: 'a' } };
     let perm = opt.permission, sub = null;
     window.__HL_TEST__.pushLog = log;
@@ -45,8 +45,8 @@ export async function openApp({ signedIn = true, store = 'ok', getFails = null, 
       unsubscribe: () => { log.push('unsubscribe'); sub = null; return Promise.resolve(); },
     };
     window.__HL_TEST__.pushDocs = {
-      put: (id, rec) => { log.push('put'); if (opt.putFails) return Promise.reject({ code: 'unavailable' }); map.set(id, rec); return Promise.resolve(); },
-      del: (id) => { log.push('del'); if (opt.delFails) return Promise.reject({ code: 'unavailable' }); map.delete(id); return Promise.resolve(); },
+      put: (id, rec) => { log.push('put'); if (opt.putHangs) return new Promise(() => {}); if (opt.putFails) return Promise.reject({ code: 'unavailable' }); map.set(id, rec); return Promise.resolve(); },
+      del: (id) => { log.push('del'); if (opt.delHangs) return new Promise(() => {}); if (opt.delFails) return Promise.reject({ code: 'unavailable' }); map.delete(id); return Promise.resolve(); },
     };
   }, push);
   await page.goto(APP);

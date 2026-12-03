@@ -82,3 +82,30 @@ test('run: missing ledger still sends the evening line', async () => {
   await run({ db: st.db, send: f.send, now: AT8, tz: TZ, force: false });
   assert.equal(JSON.parse(f.calls[0].payload).body, 'Nothing logged today. Add your blocks and expenses.');
 });
+
+test('run: a run that starts late, in the 9 p.m. hour, still sends', async () => {
+  const st = fakeDb({ subs: [sub('a')] }), f = fakeSend();
+  const r = await run({ db: st.db, send: f.send, now: new Date('2026-12-04T05:40:00Z'), tz: TZ, force: false });
+  assert.equal(r.sent, 1);
+  assert.equal(st.lastSent, '2026-12-03');
+});
+
+test('run: 10 p.m. is too late', async () => {
+  const st = fakeDb({ subs: [sub('a')] }), f = fakeSend();
+  const r = await run({ db: st.db, send: f.send, now: new Date('2026-12-04T06:05:00Z'), tz: TZ, force: false });
+  assert.equal(r.skipped, 'hour');
+});
+
+test('workflow: runs never overlap', async () => {
+  const { readFileSync } = await import('node:fs');
+  const y = readFileSync(new URL('../.github/workflows/reminders.yml', import.meta.url), 'utf8');
+  assert.match(y, /^concurrency:\n\s+group: reminders\n\s+cancel-in-progress: false$/m);
+});
+
+test('rules: the subscription keys field is read with brackets, not confused with keys()', async () => {
+  const { readFileSync } = await import('node:fs');
+  const r = readFileSync(new URL('../docs/firestore-rules.md', import.meta.url), 'utf8');
+  const block = r.slice(r.indexOf('match /push/{pid}'));
+  assert.ok(!/data\.keys(?!\(\))/.test(block), 'uses data.keys as a field');
+  assert.ok(block.includes("request.resource.data['keys'].keys().hasOnly(['p256dh', 'auth'])"));
+});

@@ -77,4 +77,4 @@ A test like this doesn't use up that evening's reminder.
 2. **Check the run on GitHub:** **Actions**, then **reminders**, then the latest run, then **send**, then the `node send.mjs` step.
    - "Missing GitHub secret(s)" names the secret to add (steps 3 and 4).
    - `"sent":0` means no phone has turned notifications on yet, or the phones' sign-ups expired. Turn notifications off and on again on each phone.
-   - `"skipped":"hour"` on one of the two evening runs is normal. Only the one at 8 p.m. Pacific sends.
+   - `"skipped":"hour"` or `"skipped":"sent-today"` on one of the two evening runs is normal. GitHub runs it twice so a late start is still covered, and only one run sends.

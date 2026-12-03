@@ -9,7 +9,8 @@ const GONE = new Set([404, 410]);
 export async function run({ db, send, now, tz, force }) {
   const { ymd, hour } = localParts(now, tz);
   const out = { sent: 0, removed: 0, failed: 0 };
-  if (!force && hour !== 20) return { skipped: 'hour', ...out };
+  // 8 p.m. is the target; 9 p.m. catches a run GitHub started late. lastSent keeps it to one a day.
+  if (!force && hour !== 20 && hour !== 21) return { skipped: 'hour', ...out };
   if (!force && (await db.getLastSent()) === ymd) return { skipped: 'sent-today', ...out };
   const payload = JSON.stringify(buildMessage(await db.getLedger(), ymd));
   const subs = await db.listSubs();
