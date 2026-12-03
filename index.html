@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Haul Ledger">
 <meta name="theme-color" content="#0b0f14">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png.PNG">
 <link rel="icon" href="icon.png.PNG">
 <title>Haul Ledger</title>
@@ -698,6 +699,13 @@ function openViewer(i,from){
 }
 function closeViewer(){$('viewer').className='viewer hidden';$('vImg').innerHTML='';if(viewerFrom&&document.body.contains(viewerFrom))viewerFrom.focus();viewerFrom=null}
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&$('viewer').className==='viewer')closeViewer()});
+
+// ---------- notifications: the service worker only receives the evening reminder (see sw.js) ----------
+var VAPID_PUBLIC='BHL17ShV8VfBWyRaCtuWNb6p_Ka_Low8k7I6WRlbfvI4VMeMP0VyJeVtsjnFRXrQSPNeDx7UsG7Dnxcx6hEdbPY';
+var swReady=(function(){
+ if(!('serviceWorker' in navigator)||location.protocol!=='https:')return Promise.resolve(null);
+ try{return navigator.serviceWorker.register('sw.js').then(function(){return navigator.serviceWorker.ready}).catch(function(){return null})}catch(e){return Promise.resolve(null)}
+})();
 
 // ---------- shared ledger (sign in + live sync) ----------
 var FB={apiKey:"AIzaSyDwnRsPPZBIh2XsSkhV-MR_uhrjgCqLpZ8",authDomain:"haul-ledger-81f79.firebaseapp.com",projectId:"haul-ledger-81f79",storageBucket:"haul-ledger-81f79.firebasestorage.app",messagingSenderId:"75352148819",appId:"1:75352148819:web:0249f127ef456ad97b2fa6"};
