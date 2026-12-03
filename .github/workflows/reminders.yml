@@ -16,6 +16,11 @@ on:
 permissions:
   contents: read
 
+# One run at a time, so two runs can't both pass the once-a-day check and send twice.
+concurrency:
+  group: reminders
+  cancel-in-progress: false
+
 jobs:
   send:
     runs-on: ubuntu-latest
