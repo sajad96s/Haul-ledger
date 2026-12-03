@@ -2,6 +2,12 @@
 
 Newest first. History before 2026-12-03 is reconstructed from `git log` and `docs/superpowers/`.
 
+## 2026-12-03 — Documentation pull request merged
+
+- https://github.com/sajad96s/Haul-ledger/pull/9 merged into `main` by Claude Code with the owner's written approval (merge commit `58b3259`), after re-checking: GitHub merge state clean, no conflicts, 10 new Markdown files only, no app/design/database/deployment files changed, no sensitive data found.
+- **Verified after merge:** all 10 documentation files on `main`; 99 passed, 0 failed (`tests/`); vendored Hallmark skill tests 6 passed, 0 failed (its browser tests skip unless HALLMARK_PUPPETEER and CHROME_PATH are set).
+- **Modified (follow-up docs commit):** `HANDOVER.md`, `TASKS.md`, `DEVELOPMENT_LOG.md`.
+
 ## 2026-12-03 — Documentation and handover system added
 
 - **Created:** `PROJECT_OVERVIEW.md`, `HANDOVER.md`, `DEVELOPMENT_LOG.md`, `ARCHITECTURE.md`, `DESIGN_GUIDELINES.md`, `TASKS.md`, `KNOWN_ISSUES.md`, `SETUP.md`, `AGENTS.md`, `CLAUDE.md`. No app code changed.

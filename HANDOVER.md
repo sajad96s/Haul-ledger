@@ -1,12 +1,14 @@
 # Haul Ledger: handover
 
-_Last updated: 2026-12-03, by Claude Code (documentation setup session)._
+_Last updated: 2026-12-03, by Claude Code, after the documentation pull request was merged._
 
 ## Current status
 
 - **Stable on `main`** (latest merge PR #8, `a839040`): ledger, pay-week dashboard, receipts, MacBook layout and evening push reminders are all merged.
 - **Tests:** 99 passed, 0 failed (2026-12-03).
-- **Open pull requests:** https://github.com/sajad96s/Haul-ledger/pull/9 (this documentation set, waiting for the owner's approval; do not merge without it).
+- **Documentation system merged:** https://github.com/sajad96s/Haul-ledger/pull/9 was merged into `main` on 2026-12-03 with the owner's approval (merge commit `58b3259`). All 10 documentation files are on `main`.
+- **Tests on the merged `main`:** 99 passed, 0 failed (`tests/`); vendored Hallmark skill tests 6 passed, 0 failed (its browser tests skip unless HALLMARK_PUPPETEER and CHROME_PATH are set).
+- **Open pull requests:** only the small follow-up that records this merge in the docs (if it is still open, it just needs the owner's approval).
 - **Other branches:** `claude/amazing-shannon-dqfrru` has 1 unmerged commit (adds the "Impeccable" design skill). `claude/eager-goldberg-y4ys3g` and `claude/vigilant-hopper-qx7bz9` are fully merged.
 
 ## What was done in the last session
@@ -15,7 +17,7 @@ Documentation only: the full handover set plus `AGENTS.md` / `CLAUDE.md`. No cod
 
 ## Working branch
 
-`claude/dreamy-ride-9rpsan`, pushed. Pull request https://github.com/sajad96s/Haul-ledger/pull/9 targets `main`; not merged — waiting for the owner's approval.
+`claude/dreamy-ride-9rpsan`. Its documentation was merged into `main` through https://github.com/sajad96s/Haul-ledger/pull/9. A new session should start from `main` on a new branch.
 
 ## Unfinished work
 
@@ -24,7 +26,7 @@ Documentation only: the full handover set plus `AGENTS.md` / `CLAUDE.md`. No cod
 
 ## Exact stopping point
 
-Documentation committed, pushed and opened as pull request https://github.com/sajad96s/Haul-ledger/pull/9. Nothing half-done in code.
+The documentation system is merged into `main` (https://github.com/sajad96s/Haul-ledger/pull/9, merge commit `58b3259`) and synchronised with GitHub. No code work is in progress. The repository is ready for any assistant (Claude Code, OpenAI Codex and others) to continue: read `AGENTS.md`, then this file.
 
 ## Next step
 
