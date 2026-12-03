@@ -1,7 +1,7 @@
 # Push reminders: design
 
 Date: 2026-12-03
-Status: draft, for approval
+Status: for approval
 Scope: `index.html` (the whole app: a single-file PWA, vanilla JS, Firebase compat SDK 10.12.2), plus new files: `manifest.webmanifest`, `sw.js`, a sender script under `push/`, a GitHub Actions workflow, and a setup doc.
 
 ## Intent
@@ -157,7 +157,10 @@ Phone-friendly steps, in the style of `docs/firestore-rules.md`:
 - How the Notifications card is faked in tests through `window.__HL_TEST__`. Covered: all five states, turning on, turning off, and the signed-out case. The sender's message-building is a pure function with its own unit tests: nothing logged, something logged, services due, overdue and fine, and the time-zone "today".
 - Whether `apple-mobile-web-app-*` tags stay alongside the manifest. Keeping them is the safe default.
 
-## Open (for the owner)
+## Settled with the owner
 
-- The owners' time zone, which sets `TZ_NAME` and the two cron times.
-- Where the app is hosted, and how a change goes live. This decides `start_url`, `scope` and the service worker's path, and whether the setup doc needs a deploy step.
+- **Time zone: Pacific.** `TZ_NAME = America/Los_Angeles`. 8 p.m. Pacific is 04:00 UTC in standard time and 03:00 UTC in daylight time, so the crons are `5 3 * * *` and `5 4 * * *`. The reminder follows Pacific time wherever the phones are; the owner knows that in Arizona in winter it arrives at 9 p.m. local.
+- **Hosting: GitHub Pages at `https://sajad96s.github.io/Haul-ledger/`.**
+  - The app lives under the `/Haul-ledger/` path, so `start_url`, `scope`, the manifest link and the service worker registration all use relative `./` paths, never `/`.
+  - Pages is HTTPS, which push requires.
+  - A change goes live when it reaches the branch Pages publishes from (the default branch). There's no separate deploy step. The setup doc says the phone steps only work after the change is merged.
