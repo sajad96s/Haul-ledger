@@ -7,6 +7,7 @@ Newest first. History before 2026-12-03 is reconstructed from `git log` and `doc
 - **Created:** `PROJECT_OVERVIEW.md`, `HANDOVER.md`, `DEVELOPMENT_LOG.md`, `ARCHITECTURE.md`, `DESIGN_GUIDELINES.md`, `TASKS.md`, `KNOWN_ISSUES.md`, `SETUP.md`, `AGENTS.md`, `CLAUDE.md`. No app code changed.
 - **Verified:** test suite before writing: 99 passed, 0 failed (layout 21, push-errors 7, push-message 7, push-send 15, push-sw 7, push-ui 14, receipts 28). Hallmark `theme.test.mjs`: 2 passed.
 - **Branch:** `claude/dreamy-ride-9rpsan`, from `main` at `a839040`.
+- **Pull request:** https://github.com/sajad96s/Haul-ledger/pull/9 (opened 2026-12-03 after re-checking: 10 files present, only new Markdown files in the diff, no conflicts with `main`, no sensitive data found). Not merged.
 
 ## 2026-12-03 — Push sender error reporting (PRs #7, #8, merged)
 

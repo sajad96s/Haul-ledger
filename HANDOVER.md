@@ -6,7 +6,7 @@ _Last updated: 2026-12-03, by Claude Code (documentation setup session)._
 
 - **Stable on `main`** (latest merge PR #8, `a839040`): ledger, pay-week dashboard, receipts, MacBook layout and evening push reminders are all merged.
 - **Tests:** 99 passed, 0 failed (2026-12-03).
-- **Open pull requests:** none.
+- **Open pull requests:** https://github.com/sajad96s/Haul-ledger/pull/9 (this documentation set, waiting for the owner's approval; do not merge without it).
 - **Other branches:** `claude/amazing-shannon-dqfrru` has 1 unmerged commit (adds the "Impeccable" design skill). `claude/eager-goldberg-y4ys3g` and `claude/vigilant-hopper-qx7bz9` are fully merged.
 
 ## What was done in the last session
@@ -15,7 +15,7 @@ Documentation only: the full handover set plus `AGENTS.md` / `CLAUDE.md`. No cod
 
 ## Working branch
 
-`claude/dreamy-ride-9rpsan`, pushed. Not merged into `main` — waiting for the owner's approval.
+`claude/dreamy-ride-9rpsan`, pushed. Pull request https://github.com/sajad96s/Haul-ledger/pull/9 targets `main`; not merged — waiting for the owner's approval.
 
 ## Unfinished work
 
@@ -24,7 +24,7 @@ Documentation only: the full handover set plus `AGENTS.md` / `CLAUDE.md`. No cod
 
 ## Exact stopping point
 
-Documentation committed and pushed. Nothing half-done in code.
+Documentation committed, pushed and opened as pull request https://github.com/sajad96s/Haul-ledger/pull/9. Nothing half-done in code.
 
 ## Next step
 
