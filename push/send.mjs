@@ -42,25 +42,66 @@ export function firestoreDb(fs) {
   };
 }
 
+// The pieces of a secret that must never reach the log: the whole value, each line of it,
+// and for the Firebase key (JSON), every string inside it and each line of those.
+function secretPieces(value) {
+  const out = new Set();
+  const add = (s) => {
+    if (typeof s !== 'string') return;
+    if (s.trim().length >= 6) out.add(s.trim());
+    for (const line of s.split(/\r?\n/)) if (line.trim().length >= 6) out.add(line.trim());
+  };
+  add(value);
+  try { const j = JSON.parse(value); if (j && typeof j === 'object') Object.values(j).forEach(add); } catch { /* not JSON */ }
+  return [...out].sort((a, b) => b.length - a.length);
+}
+
+// One log line saying what failed and why, with every secret value replaced by [hidden].
+export function describeError(e, secrets = []) {
+  let msg = String((e && e.message) || (e && e.code) || e || 'unknown error');
+  if (e && e.code != null && !msg.includes(String(e.code))) msg = e.code + ': ' + msg;
+  for (const s of secrets) for (const p of secretPieces(s)) msg = msg.split(p).join('[hidden]');
+  return 'Reminder run failed' + (e && e.stage ? ' (' + e.stage + ')' : '') + ': ' + msg + (e && e.hint ? '\n' + e.hint : '');
+}
+
+// Runs one setup step, labelling any error with where it happened and what to check.
+async function step(stage, hint, fn) {
+  try { return await fn(); } catch (e) {
+    const err = e instanceof Error ? e : new Error(String(e));
+    err.stage = stage; err.hint = hint; throw err;
+  }
+}
+
 async function main() {
+  const env = process.env;
   const need = ['FIREBASE_SERVICE_ACCOUNT', 'VAPID_PUBLIC', 'VAPID_PRIVATE', 'VAPID_SUBJECT'];
-  const missing = need.filter((k) => !process.env[k]);
+  const missing = need.filter((k) => !env[k]);
   if (missing.length) { console.error('Missing GitHub secret(s): ' + missing.join(', ')); process.exit(1); }
   const { initializeApp, cert } = await import('firebase-admin/app');
   const { getFirestore } = await import('firebase-admin/firestore');
   const webpush = (await import('web-push')).default;
-  initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
-  const result = await run({
+  const account = await step('reading FIREBASE_SERVICE_ACCOUNT', 'Paste the whole text of the key file you downloaded from Firebase, from the first { to the last }.', () => {
+    // JSON.parse's own message quotes part of the input, so it is replaced, never printed.
+    try { return JSON.parse(env.FIREBASE_SERVICE_ACCOUNT); } catch { throw new Error('it is not valid JSON.'); }
+  });
+  await step('loading the Firebase key', 'Generate a new key in Firebase (Project settings > Service accounts) and paste the whole file into FIREBASE_SERVICE_ACCOUNT.',
+    () => initializeApp({ credential: cert(account) }));
+  await step('checking the notification keys', 'Check that VAPID_SUBJECT starts with mailto:, and that VAPID_PUBLIC and VAPID_PRIVATE are the right way round, with no spaces, quotes or line breaks.',
+    () => webpush.setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC, env.VAPID_PRIVATE));
+  const result = await step('reading the ledger or sending', 'PERMISSION_DENIED or UNAUTHENTICATED means the Firebase key is not for the haul-ledger project.', () => run({
     db: firestoreDb(getFirestore()),
     send: (sub, payload) => webpush.sendNotification(sub, payload, { TTL: 4 * 3600, urgency: 'normal' }),
     now: new Date(),
     tz: 'America/Los_Angeles',
-    force: process.env.FORCE === 'true',
-  });
+    force: env.FORCE === 'true',
+  }));
   console.log(JSON.stringify(result));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch((e) => { console.error('Reminder run failed: ' + (e && e.code || (e && e.name) || 'error')); process.exit(1); });
+  main().catch((e) => {
+    const secrets = ['FIREBASE_SERVICE_ACCOUNT', 'VAPID_PUBLIC', 'VAPID_PRIVATE', 'VAPID_SUBJECT'].map((k) => process.env[k]).filter(Boolean);
+    console.error(describeError(e, secrets));
+    process.exit(1);
+  });
 }
