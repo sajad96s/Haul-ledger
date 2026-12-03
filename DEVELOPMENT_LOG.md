@@ -1,0 +1,38 @@
+# Haul Ledger: development log
+
+Newest first. History before 2026-12-03 is reconstructed from `git log` and `docs/superpowers/`.
+
+## 2026-12-03 — Documentation and handover system added
+
+- **Created:** `PROJECT_OVERVIEW.md`, `HANDOVER.md`, `DEVELOPMENT_LOG.md`, `ARCHITECTURE.md`, `DESIGN_GUIDELINES.md`, `TASKS.md`, `KNOWN_ISSUES.md`, `SETUP.md`, `AGENTS.md`, `CLAUDE.md`. No app code changed.
+- **Verified:** test suite before writing: 99 passed, 0 failed (layout 21, push-errors 7, push-message 7, push-send 15, push-sw 7, push-ui 14, receipts 28). Hallmark `theme.test.mjs`: 2 passed.
+- **Branch:** `claude/dreamy-ride-9rpsan`, from `main` at `a839040`.
+
+## 2026-12-03 — Push sender error reporting (PRs #7, #8, merged)
+
+- `push/send.mjs`: say which step failed and why, never printing a key; log why each send failed. Test `push-errors.test.mjs`.
+
+## 2026-12-03 — Evening push reminders (PR #6, merged)
+
+- Spec `docs/superpowers/specs/2026-12-03-push-reminders-design.md` (Pacific time, GitHub Pages paths), plan `docs/superpowers/plans/2026-12-03-push-reminders.md`.
+- Added `push/message.mjs`, `push/send.mjs`, `push/package.json` + lock, `.github/workflows/reminders.yml`, `manifest.webmanifest`, push-only `sw.js`, VAPID public key, Notifications card in More (sign-out turns it off), rules for subscriptions, `docs/push-setup.md`. Final review fixes: survive no signal, late runs and iOS prompt rules; one reminders run at a time.
+
+## 2026-12-02 — MacBook layout (PR #5, merged)
+
+- Spec/plan `2026-12-02-macbook-layout*`. Sidebar and capped frame, three-column dashboard, two-column forms and More, wide receipts and viewer. Fix for clipping at 1024–1279px and keeping column scroll on re-render. Test `layout.test.mjs`.
+
+## 2026-12-02 — Receipt folders (PR #4, merged)
+
+- Spec/plan `2026-12-02-receipt-folders*` (storage budget for 10 receipts a week). Receipt store, photo compression and test harness; keep a photo with each expense; folders by pay week with a viewer; storage used in More; edge-case fixes; Firestore rules for ledger and photos (`docs/firestore-rules.md`). Test `receipts.test.mjs`.
+
+## 2026-12-02 — Design polish with Hallmark (PRs #2, #3, merged)
+
+- Vendored the Hallmark design skill (`.claude/skills/hallmark/`, MIT). Audit findings (`.hallmark/before.txt`), accessibility and layout fixes, polish: tokens, sentence-case heads, plain meta lines, 4px grid, states.
+
+## 2026-12-02 — Cleanup (PR #1, merged)
+
+- Removed an old `Index.html` that collided with `index.html` on case-insensitive systems.
+
+## 2026-11-29 / 30 — First versions
+
+- Initial HTML for Haul Ledger, uploads via GitHub web; login and Firebase sync; fuel counted by the Wednesday fuel-card cutoff; each Friday paycheck matched to its block week and fuel-card week. (A commit titled "Update print statement from 'Hello' to 'Goodbye'" does not describe its content; **unverified** what it changed.)

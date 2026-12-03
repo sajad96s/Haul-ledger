@@ -1,0 +1,64 @@
+# Haul Ledger: architecture
+
+## Stack
+
+- **Front end:** one static file, `index.html` (~850 lines). Vanilla JavaScript (ES5 style: `var`, `function`), no framework, no build step.
+- **Hosting:** GitHub Pages from `main` (per `docs/push-setup.md`).
+- **Cloud:** Firebase project `haul-ledger-81f79`, **compat** SDK 10.12.2 (`firebase-app-compat`, `firebase-auth-compat`, `firebase-firestore-compat` from gstatic). Email/password Auth, Cloud Firestore, Spark plan. The public web config is inline in `index.html` (`var FB=...`); it is not a secret.
+- **OCR:** Tesseract.js from jsDelivr, loaded on demand (`loadTess()`).
+- **Push sender:** Node 22 script in `push/` (`firebase-admin` 14.5.1, `web-push` 3.6.7) run by GitHub Actions.
+- **Tests:** `node --test` with Playwright/Chromium.
+- **Design tooling:** the Hallmark design skill is vendored in `.claude/skills/hallmark/` (MIT, from github.com/Nutlope/hallmark @ 04977e1). `.hallmark/` holds the audit log and the "before" findings from the 2026-12-02 polish.
+
+## Folder structure
+
+```
+index.html            the whole app (styles, markup, script, inline Firebase web config)
+sw.js                 push-only service worker (no caching)
+manifest.webmanifest  PWA manifest (standalone, theme #0b0f14, icon.png.PNG)
+icon.png.PNG          app icon (1254×1254)
+push/                 message.mjs (text), send.mjs (run loop), package.json + lock
+.github/workflows/reminders.yml   evening schedule
+tests/                Playwright tests + helpers.mjs
+docs/firestore-rules.md   the rules block the owner pastes into Firebase (with real emails)
+docs/push-setup.md        owner's one-time reminder setup
+docs/superpowers/specs|plans/   approved designs and implementation plans
+.claude/skills/hallmark/  vendored design skill (do not edit unless updating the skill)
+.hallmark/                design audit artefacts
+```
+
+## Data
+
+### On the phone (`localStorage`, helpers `ld()`/`sv()`)
+
+`hl_blocks`, `hl_expenses`, `hl_target`, `hl_fixed`, `hl_services`, `hl_odo`, `hl_fee`, `hl_eld`, and `hl_push` (this phone turned notifications on).
+
+### Firestore (see `docs/firestore-rules.md`)
+
+- `ledgers/main`: the shared ledger.
+- `ledgers/main/receipts/{id}`: one compressed photo per expense (create/read/delete only; capped at 750,000 chars in the rules, 700,000 in the app). Expenses carry `rid` and `rbytes`.
+- `ledgers/main/push/{id}`: one push sign-up per phone.
+- Everything else closed; only the two owner emails.
+
+## Main code areas in `index.html`
+
+- Data and money: `ld`, `sv`, `saveLocal`, `saveAll`, `summarize`, `allocate`, `weeklyFixed`, `payday`, `fuelPayday`, `periodAt`, `isFuel` (`PAY_DAY=5`, `CUTOFF_DAY=3`).
+- Views: `render`, `layoutDash`, `show`, `renderMore`, block/expense forms (`saveBlock`, `editBlock`, `saveExp`, …), services (`addService`, `doneSvc`).
+- OCR: `loadTess`, `readImage`, `parseBlock`, `parseReceipt`, `scanBlock`, `scanReceipt`.
+- Photos: `compressImage` (ladder `R_LADDER`, cap `R_CAP`), `receiptStore`, `putReceipt`, `delReceipt`, `openFolder`, `openViewer`, `storageUsed`.
+- Sync: `initSync`, `startSync`, `stopSync`, `signIn`, `signOut`.
+- Push: `renderPush`, `pushToggle`, `pushOff`, `pushRefresh`, `pushCloud`.
+- Test hook: `window.__HL_TEST__`.
+
+## Evening reminder sender
+
+`.github/workflows/reminders.yml` runs at 03:05 and 04:05 UTC (covering 8 p.m. Pacific across daylight saving) and on manual dispatch with `force`. `push/send.mjs` sends only in the 8 p.m. Los Angeles hour, once per evening, one run at a time; reads the ledger with a service account, builds the text in `push/message.mjs`, sends Web Push with VAPID, and logs which step failed and why without printing keys. Secrets: `FIREBASE_SERVICE_ACCOUNT`, `VAPID_PUBLIC`, `VAPID_PRIVATE`, `VAPID_SUBJECT` (GitHub Actions secrets).
+
+## Technical decisions to preserve
+
+- Single file, no build step, compat Firebase SDK.
+- Free tier only; scheduled work in GitHub Actions, not Cloud Functions.
+- Photos in Firestore documents (no Firebase Storage), compressed under the cap.
+- The two-clock pay-week rules above.
+- Push sign-ups never go inside `ledgers/main`.
+- Service worker only receives notifications; no offline caching.
