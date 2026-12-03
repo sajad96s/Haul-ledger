@@ -8,7 +8,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const APP = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html')).href;
 
-export async function openApp({ signedIn = true, store = 'ok', getFails = null, data = {}, width = 375, height = 812, cloud = false } = {}) {
+export async function openApp({ signedIn = true, store = 'ok', getFails = null, data = {}, width = 375, height = 812, cloud = false, push = null } = {}) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width, height } });
   await page.route(/gstatic\.com|jsdelivr\.net/, (r) => r.abort());
@@ -29,6 +29,26 @@ export async function openApp({ signedIn = true, store = 'ok', getFails = null, 
       },
     };
   }, [signedIn, store, getFails, data]);
+  // push: a fake browser push adapter and subscription store, so the Notifications card can be tested on file://.
+  if (push) await page.addInitScript((o) => {
+    const opt = Object.assign({ supported: true, permission: 'default', grant: 'granted', subscribeFails: false, putFails: false, delFails: false }, o);
+    const log = [], map = new Map(), SUB = { endpoint: 'https://push.example/abc', keys: { p256dh: 'p', auth: 'a' } };
+    let perm = opt.permission, sub = null;
+    window.__HL_TEST__.pushLog = log;
+    window.__HL_TEST__.pushMap = map;
+    window.__HL_TEST__.push = {
+      supported: () => opt.supported,
+      permission: () => perm,
+      request: () => { log.push('request'); perm = opt.grant; return Promise.resolve(perm); },
+      current: () => Promise.resolve(sub && JSON.parse(JSON.stringify(sub))),
+      subscribe: () => { log.push('subscribe'); if (opt.subscribeFails) return Promise.reject(new Error('subscribe failed')); sub = SUB; return Promise.resolve(JSON.parse(JSON.stringify(sub))); },
+      unsubscribe: () => { log.push('unsubscribe'); sub = null; return Promise.resolve(); },
+    };
+    window.__HL_TEST__.pushDocs = {
+      put: (id, rec) => { log.push('put'); if (opt.putFails) return Promise.reject({ code: 'unavailable' }); map.set(id, rec); return Promise.resolve(); },
+      del: (id) => { log.push('del'); if (opt.delFails) return Promise.reject({ code: 'unavailable' }); map.delete(id); return Promise.resolve(); },
+    };
+  }, push);
   await page.goto(APP);
   // cloud: stand in for a signed-in Firestore ledger so pushCloud() and its setSync() calls really run.
   if (cloud) await page.evaluate(() => {

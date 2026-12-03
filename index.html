@@ -234,6 +234,8 @@ textarea{margin-bottom:8px}
 <div class="card"><label class="label" for="odoIn">Odometer now (miles)</label><input id="odoIn" type="number" inputmode="decimal" oninput="saveOdo()"><div class="label">Each new block adds its paid and deadhead miles to this automatically.</div></div>
 <div class="card"><div id="svcList"></div>
 <input id="sName" aria-label="Service name" placeholder="Service, e.g. Oil change"><input id="sEvery" aria-label="Miles between services" type="number" inputmode="decimal" placeholder="Every how many miles"><input id="sLast" aria-label="Odometer at last service" type="number" inputmode="decimal" placeholder="Odometer at last service"><button class="btn" onclick="addService()">Add service</button></div></div>
+<div class="m-sec"><h2>Notifications</h2>
+<div class="card"><div class="label" id="pushLine" aria-live="polite"></div><button class="btn hidden" id="pushBtn" onclick="pushToggle()"></button></div></div>
 <div class="m-sec"><h2>Backup</h2>
 <div class="card"><button class="btn" onclick="exportData()">Save backup file</button><button class="btn alt" onclick="copyData()">Copy backup text</button><div class="label">Restore from pasted backup text</div><textarea id="impTxt" aria-label="Backup text to restore" rows="3"></textarea><button class="btn alt" onclick="restoreText()">Restore from text</button><div class="label">Or restore from a backup file</div><input id="imp" aria-label="Backup file to restore" type="file" accept=".json,application/json" onchange="importData(this)"><div class="label" id="storeLine"></div></div></div>
 </section>
@@ -451,6 +453,7 @@ function renderMore(){
   var left=s.last+s.every-odo,cl=left<0?'red':left<=500?'yel':'green',t=left<0?'Overdue by '+num(-left)+' mi':'Due in '+num(left)+' mi';
   return '<div class="row"><span>'+esc(s.name)+'<br><span class="label">every '+num(s.every)+' mi, last at '+num(s.last)+'</span></span><span style="text-align:right"><b class="'+cl+'">'+t+'</b><br><button class="rm do" onclick="doneSvc('+i+')">done</button><button class="rm" onclick="delSvc('+i+')">remove</button></span></div>';
  }).join('')||'<div class="label">No services yet.</div>';
+ renderPush();
 }
 function saveFees(){feeRate=parseFloat($('feeIn').value)||0;eldWk=parseFloat($('eldIn').value)||0;saveAll()}function saveTarget(){target=parseFloat($('tgtIn').value)||0;saveAll()}
 function saveOdo(){odo=parseFloat($('odoIn').value)||0;saveAll()}
@@ -706,6 +709,89 @@ var swReady=(function(){
  if(!('serviceWorker' in navigator)||location.protocol!=='https:')return Promise.resolve(null);
  try{return navigator.serviceWorker.register('sw.js').then(function(){return navigator.serviceWorker.ready}).catch(function(){return null})}catch(e){return Promise.resolve(null)}
 })();
+// Browser push, behind one adapter so tests can swap in a fake (window.__HL_TEST__.push).
+function pushApi(){
+ if(window.__HL_TEST__&&window.__HL_TEST__.push)return window.__HL_TEST__.push;
+ function key(){var s=VAPID_PUBLIC.replace(/-/g,'+').replace(/_/g,'/');s+='===='.slice(s.length%4||4);var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+ function pm(){return swReady.then(function(r){if(!r)throw new Error('no-worker');return r.pushManager})}
+ function plain(s){return s?s.toJSON():null}
+ return {
+  supported:function(){return 'PushManager' in window&&'Notification' in window&&'serviceWorker' in navigator&&location.protocol==='https:'},
+  permission:function(){return Notification.permission},
+  request:function(){return Notification.requestPermission()},
+  current:function(){return pm().then(function(m){return m.getSubscription()}).then(plain,function(){return null})},
+  subscribe:function(){return pm().then(function(m){return m.subscribe({userVisibleOnly:true,applicationServerKey:key()})}).then(plain)},
+  unsubscribe:function(){return pm().then(function(m){return m.getSubscription()}).then(function(s){return s&&s.unsubscribe()})}
+ };
+}
+// Each phone's subscription is its own document, ledgers/main/push/{sha256(endpoint)}, never inside the ledger.
+function pushDocs(){
+ if(window.__HL_TEST__&&window.__HL_TEST__.pushDocs)return window.__HL_TEST__.pushDocs;
+ var col=ref.collection('push');
+ return {
+  put:function(id,s){return col.doc(id).set({endpoint:s.endpoint,keys:{p256dh:s.keys.p256dh,auth:s.keys.auth},by:user.email,createdAt:firebase.firestore.FieldValue.serverTimestamp()})},
+  del:function(id){return col.doc(id).delete()}
+ };
+}
+function pushId(endpoint){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(endpoint)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')})}
+function pushSignedIn(){return window.__HL_TEST__?!!window.__HL_TEST__.user:!!user}
+function pushOnHere(){return !!ld('hl_push',false)}
+function pushSetHere(on){try{if(on)localStorage.setItem('hl_push','true');else localStorage.removeItem('hl_push')}catch(e){}}
+var pushMsg='';
+function pushState(){
+ var p=pushApi();
+ if(!p.supported())return Promise.resolve('unsupported');
+ if(!pushSignedIn())return Promise.resolve('signedout');
+ var perm=p.permission();
+ if(perm==='denied')return Promise.resolve('blocked');
+ if(perm!=='granted'||!pushOnHere())return Promise.resolve('off');
+ return p.current().then(function(s){return s?'on':'off'},function(){return 'off'});
+}
+var PUSH_UI={
+ unsupported:['To get reminders, open Haul Ledger from your Home Screen (iPhone iOS 16.4 or later).',''],
+ signedout:['Sign in to turn on reminders.',''],
+ off:['Evening reminder at 8 p.m. and truck service alerts.','Turn on notifications'],
+ on:['On for this phone.','Turn off'],
+ blocked:['Notifications are blocked. Turn them on in iPhone Settings > Notifications > Haul Ledger.','']
+};
+function renderPush(){
+ return pushState().then(function(st){
+  var u=PUSH_UI[st],b=$('pushBtn');
+  $('pushLine').textContent=pushMsg&&(st==='off'||st==='on')?pushMsg:u[0];
+  b.textContent=u[1];b.className='btn'+(u[1]?'':' hidden');
+ });
+}
+function pushToggle(){
+ var p=pushApi(),b=$('pushBtn');b.disabled=true;pushMsg='';
+ return pushState().then(function(st){
+  if(st==='on')return pushOff();
+  if(st!=='off')return;
+  return p.request().then(function(perm){
+   if(perm!=='granted')return;
+   return p.subscribe().then(function(s){
+    return pushId(s.endpoint).then(function(id){return pushDocs().put(id,s)}).then(function(){pushSetHere(true)},function(){
+     pushMsg='Could not save. Check your signal and try again.';
+     return p.unsubscribe().catch(function(){});
+    });
+   });
+  });
+ }).catch(function(){pushMsg='Could not turn on notifications. Try again.'}).then(function(){b.disabled=false;return renderPush()});
+}
+// Deletes this phone's document and unsubscribes. The unsubscribe always runs, even with no signal.
+function pushOff(){
+ var p=pushApi();pushSetHere(false);
+ if(!p.supported())return Promise.resolve();
+ return p.current().catch(function(){return null}).then(function(s){
+  if(!s)return;
+  return pushId(s.endpoint).then(function(id){return pushDocs().del(id)}).catch(function(){}).then(function(){return p.unsubscribe()}).catch(function(){});
+ });
+}
+// On launch: re-save the subscription in case iOS rotated it or the sender cleaned it up.
+function pushRefresh(){
+ var p=pushApi();
+ if(!p.supported()||!pushSignedIn()||!pushOnHere()||p.permission()!=='granted')return Promise.resolve();
+ return p.current().then(function(s){if(s)return pushId(s.endpoint).then(function(id){return pushDocs().put(id,s)})}).catch(function(){});
+}
 
 // ---------- shared ledger (sign in + live sync) ----------
 var FB={apiKey:"AIzaSyDwnRsPPZBIh2XsSkhV-MR_uhrjgCqLpZ8",authDomain:"haul-ledger-81f79.firebaseapp.com",projectId:"haul-ledger-81f79",storageBucket:"haul-ledger-81f79.firebasestorage.app",messagingSenderId:"75352148819",appId:"1:75352148819:web:0249f127ef456ad97b2fa6"};
@@ -731,7 +817,7 @@ function startSync(u){
   setData(d);saveLocal();refreshView();
   if(!snap.metadata.fromCache)setSync('Synced','green');
  },function(e){setSync(e&&e.code==='permission-denied'?'Not allowed':'Sync error','red')});
- refreshView();
+ refreshView();pushRefresh();
 }
 function stopSync(){if(unsub){unsub();unsub=null}ref=null;user=null}
 function signIn(){
@@ -742,7 +828,7 @@ function signIn(){
   $('lErr').textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?'Wrong email or password.':c==='auth/network-request-failed'?'No internet. Try again when you have signal.':'Could not sign in ('+c+').';
  });
 }
-function signOut(){if(!auth)return;if(confirm('Sign out? Your ledger stays saved online.'))auth.signOut()}
+function signOut(){if(!auth)return;if(confirm('Sign out? Your ledger stays saved online.')){var f=function(){auth.signOut()};pushOff().then(f,f)}}
 function initSync(){
  if(!window.firebase){setSync('Offline','yel');return}
  try{
