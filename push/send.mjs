@@ -5,10 +5,29 @@ import { localParts, buildMessage } from './message.mjs';
 
 const GONE = new Set([404, 410]);
 
+// Why one send failed: the push service's host, HTTP status and reply. The full endpoint is a private
+// address for that phone, so it is cut down to its host wherever it appears.
+function sendError(endpoint, e) {
+  let host = '';
+  try { host = new URL(endpoint).host; } catch { /* not a URL */ }
+  const raw = (e && e.body != null && String(e.body).trim()) || (e && e.message) || String(e);
+  const reason = String(raw).split(endpoint).join(host || '[endpoint]').slice(0, 300);
+  return { host, status: e && Number.isInteger(e.statusCode) ? e.statusCode : null, reason };
+}
+
+// What to check, from the push services' replies. Empty when nothing failed.
+export function sendHint(errors) {
+  if (!errors.length) return '';
+  if (errors.some((x) => x.status === 401 || x.status === 403 || /BadJwtToken|VapidPkHashMismatch|BadAuth/i.test(x.reason))) {
+    return 'The push service refused the sender\'s signature. Check VAPID_PUBLIC is exactly the key in index.html, VAPID_PRIVATE is the private key from the same pair, and VAPID_SUBJECT is mailto: followed by a real email address.';
+  }
+  return 'A push service refused the notification. Ask Claude about the reason shown above.';
+}
+
 // db: { getLedger, listSubs, deleteSub, getLastSent, setLastSent }; send(sub, payload) rejects with { statusCode } on failure.
 export async function run({ db, send, now, tz, force }) {
   const { ymd, hour } = localParts(now, tz);
-  const out = { sent: 0, removed: 0, failed: 0 };
+  const out = { sent: 0, removed: 0, failed: 0, errors: [] };
   // 8 p.m. is the target; 9 p.m. catches a run GitHub started late. lastSent keeps it to one a day.
   if (!force && hour !== 20 && hour !== 21) return { skipped: 'hour', ...out };
   if (!force && (await db.getLastSent()) === ymd) return { skipped: 'sent-today', ...out };
@@ -19,8 +38,8 @@ export async function run({ db, send, now, tz, force }) {
     const r = results[i];
     if (r.status === 'fulfilled') out.sent++;
     else if (GONE.has(r.reason && r.reason.statusCode)) {
-      try { await db.deleteSub(subs[i].id); out.removed++; } catch { out.failed++; }
-    } else out.failed++;
+      try { await db.deleteSub(subs[i].id); out.removed++; } catch (e) { out.failed++; out.errors.push(sendError(subs[i].endpoint, e)); }
+    } else { out.failed++; out.errors.push(sendError(subs[i].endpoint, r.reason)); }
   }
   if (!force) await db.setLastSent(ymd);
   return out;
@@ -56,11 +75,18 @@ function secretPieces(value) {
   return [...out].sort((a, b) => b.length - a.length);
 }
 
+// Replaces every piece of every secret in msg with [hidden].
+export function hideSecrets(msg, secrets = []) {
+  let out = String(msg);
+  for (const s of secrets) for (const p of secretPieces(s)) out = out.split(p).join('[hidden]');
+  return out;
+}
+
 // One log line saying what failed and why, with every secret value replaced by [hidden].
 export function describeError(e, secrets = []) {
   let msg = String((e && e.message) || (e && e.code) || e || 'unknown error');
   if (e && e.code != null && !msg.includes(String(e.code))) msg = e.code + ': ' + msg;
-  for (const s of secrets) for (const p of secretPieces(s)) msg = msg.split(p).join('[hidden]');
+  msg = hideSecrets(msg, secrets);
   return 'Reminder run failed' + (e && e.stage ? ' (' + e.stage + ')' : '') + ': ' + msg + (e && e.hint ? '\n' + e.hint : '');
 }
 
@@ -95,7 +121,11 @@ async function main() {
     tz: 'America/Los_Angeles',
     force: env.FORCE === 'true',
   }));
-  console.log(JSON.stringify(result));
+  const secrets = need.map((k) => env[k]).filter(Boolean);
+  // The replies come from Apple's or Google's push service, but hide setting values anyway in case one is echoed back.
+  console.log(hideSecrets(JSON.stringify(result), secrets));
+  const hint = sendHint(result.errors || []);
+  if (hint) console.log(hint);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

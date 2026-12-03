@@ -77,5 +77,6 @@ A test like this doesn't use up that evening's reminder.
 2. **Check the run on GitHub:** **Actions**, then **reminders**, then the latest run, then **send**, then the `node send.mjs` step.
    - "Missing GitHub secret(s)" names the secret to add (steps 3 and 4).
    - "Reminder run failed (…)" says which step failed, the real reason, and what to check next. Keys are never printed: they show as `[hidden]`. To fix a secret, open it and use **Update secret** to paste it again.
-   - `"sent":0` means no phone has turned notifications on yet, or the phones' sign-ups expired. Turn notifications off and on again on each phone.
+   - `"sent":0,"failed":0` means no phone has turned notifications on yet, or the phones' sign-ups expired. Turn notifications off and on again on each phone.
+   - `"failed":1` or more: `"errors"` shows each push service's host, status and reply, like `{"host":"web.push.apple.com","status":403,"reason":"{\"reason\":\"BadJwtToken\"}"}`. The line after it says what to check. A 403 almost always means one of the three VAPID settings doesn't match.
    - `"skipped":"hour"` or `"skipped":"sent-today"` on one of the two evening runs is normal. GitHub runs it twice so a late start is still covered, and only one run sends.

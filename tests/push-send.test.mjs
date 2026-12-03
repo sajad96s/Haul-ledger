@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { run } from '../push/send.mjs';
+import { run, sendHint } from '../push/send.mjs';
 
 const AT8 = new Date('2026-12-04T04:05:00Z'); // 8:05 p.m. Dec 3, Pacific
 const AT7 = new Date('2026-12-04T03:05:00Z'); // 7:05 p.m. Dec 3, Pacific
@@ -108,4 +108,39 @@ test('rules: the subscription keys field is read with brackets, not confused wit
   const block = r.slice(r.indexOf('match /push/{pid}'));
   assert.ok(!/data\.keys(?!\(\))/.test(block), 'uses data.keys as a field');
   assert.ok(block.includes("request.resource.data['keys'].keys().hasOnly(['p256dh', 'auth'])"));
+});
+
+// Why a send failed: the push service's status and reply, with the host but never the full endpoint.
+test('run: a failed send reports host, status and the push service reply, not the endpoint', async () => {
+  const st = fakeDb({ subs: [sub('B')] });
+  const send = async (s) => { const e = new Error('Received unexpected response code'); e.statusCode = 403; e.body = '{"reason":"BadJwtToken"}'; e.endpoint = s.endpoint; throw e; };
+  const r = await run({ db: st.db, send, now: AT8, tz: TZ, force: false });
+  assert.equal(r.failed, 1);
+  assert.deepEqual(r.errors, [{ host: 'push.example', status: 403, reason: '{"reason":"BadJwtToken"}' }]);
+  assert.ok(!JSON.stringify(r).includes('push.example/B'), JSON.stringify(r));
+});
+
+test('run: a failure with no status (network) reports its message, with the endpoint cut to its host', async () => {
+  const st = fakeDb({ subs: [sub('B')] });
+  const send = async (s) => { throw new Error('connect ETIMEDOUT for ' + s.endpoint); };
+  const r = await run({ db: st.db, send, now: AT8, tz: TZ, force: false });
+  assert.deepEqual(r.errors, [{ host: 'push.example', status: null, reason: 'connect ETIMEDOUT for push.example' }]);
+});
+
+test('run: a long reply is cut to 300 characters', async () => {
+  const st = fakeDb({ subs: [sub('B')] });
+  const send = async () => { const e = new Error('x'); e.statusCode = 400; e.body = 'y'.repeat(1000); throw e; };
+  const r = await run({ db: st.db, send, now: AT8, tz: TZ, force: false });
+  assert.equal(r.errors[0].reason.length, 300);
+});
+
+test('run: all sent means an empty error list', async () => {
+  const st = fakeDb({ subs: [sub('a')] }), f = fakeSend();
+  assert.deepEqual((await run({ db: st.db, send: f.send, now: AT8, tz: TZ, force: false })).errors, []);
+});
+
+test('sendHint: names what to check for common push service replies', () => {
+  assert.match(sendHint([{ host: 'web.push.apple.com', status: 403, reason: '{"reason":"BadJwtToken"}' }]), /VAPID_PUBLIC.*VAPID_PRIVATE.*VAPID_SUBJECT/s);
+  assert.match(sendHint([{ host: 'web.push.apple.com', status: 400, reason: '{"reason":"BadWebPushTopic"}' }]), /Claude/);
+  assert.equal(sendHint([]), '');
 });
