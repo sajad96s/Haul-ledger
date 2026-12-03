@@ -1,0 +1,13 @@
+{
+  "name": "Haul Ledger",
+  "short_name": "Haul Ledger",
+  "description": "A shared ledger for box-truck blocks, fuel and expenses, showing what each Friday paycheck will be.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0f14",
+  "theme_color": "#0b0f14",
+  "icons": [
+    { "src": "icon.png.PNG", "sizes": "1254x1254", "type": "image/png", "purpose": "any" }
+  ]
+}
