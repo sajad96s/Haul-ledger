@@ -50,6 +50,12 @@ docs/superpowers/specs|plans/   approved designs and implementation plans
 - Push: `renderPush`, `pushToggle`, `pushOff`, `pushRefresh`, `pushCloud`.
 - Test hook: `window.__HL_TEST__`.
 
+## Shared ledger concurrency
+
+The shared document remains `ledgers/main`. The browser queues field-level changes in its per-account local outbox and applies them to the latest document in a Firestore transaction. Transaction retries re-read the document. Internal row IDs keep edits attached to the right entry and are stripped from backup exports. Existing records gain IDs without a separate migration. Ledger settings are compared individually and new blocks contribute an additive odometer increment. A per-browser acknowledgment and document version prevent replaying an acknowledged change or applying an older snapshot.
+
+Different rows and different fields on the same row can sync independently. If both phones change the same field differently, or a deletion conflicts with an edit, the earlier shared change stays in Firestore and the second change is kept on its device. The conflict prompt lets the user explicitly apply their edit. Cancel leaves the queue paused on that device. Reopen the app to review the conflict again. No Firestore rule, collection, or push-sender change is required by the repository's rules. Both phones must load the updated app before relying on the fix because an already-open old version can still write a whole stale ledger.
+
 ## Evening reminder sender
 
 `.github/workflows/reminders.yml` runs at 03:05 and 04:05 UTC (covering 8 p.m. Pacific across daylight saving) and on manual dispatch with `force`. `push/send.mjs` sends only in the 8 p.m. Los Angeles hour, once per evening, one run at a time; reads the ledger with a service account, builds the text in `push/message.mjs`, sends Web Push with VAPID, and logs which step failed and why without printing keys. Secrets: `FIREBASE_SERVICE_ACCOUNT`, `VAPID_PUBLIC`, `VAPID_PRIVATE`, `VAPID_SUBJECT` (GitHub Actions secrets).

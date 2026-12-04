@@ -53,8 +53,16 @@ export async function openApp({ signedIn = true, store = 'ok', getFails = null, 
   // cloud: stand in for a signed-in Firestore ledger so pushCloud() and its setSync() calls really run.
   if (cloud) await page.evaluate(() => {
     window.firebase = { firestore: { FieldValue: { serverTimestamp: () => 0 } } };
-    user = { email: 'test@example.com' };
-    ref = { set: () => Promise.resolve(), collection: () => { throw new Error('use the test store'); } };
+    const doc = { onSnapshot: () => () => {} };
+    let data;
+    db = {
+      collection: () => ({ doc: () => doc }),
+      runTransaction: run => run({
+        get: async () => ({ exists: !!data, data: () => data }),
+        set: (_doc, value) => { data = value; },
+      }),
+    };
+    startSync({ email: 'test@example.com' });
   });
   return { browser, page };
 }

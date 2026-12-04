@@ -2,6 +2,10 @@
 
 No failing tests on 2026-12-03 (99/99). No open pull requests. The items below are limitations, risks and unverified points.
 
+## Pending review
+
+- Concurrent writes can overwrite ledger entries on current `main`. The draft fix queues individual changes and tests two independent browser clients with a shared Firestore transaction fake. Device and production behavior remain unverified. Both devices must load the updated version after any approved deployment.
+
 ## Possibly open
 
 - **Evening reminder delivery — unverified.** The last two merged PRs (#7, #8, 2026-12-03) only added detail to the sender's error messages ("say which step failed and why", "log why each send failed"). That points to a failing run being diagnosed. No record in the repo says the cause was found and fixed. **To check:** GitHub → Actions → reminders → latest run → `node send.mjs` step. Typical causes listed in `docs/push-setup.md`: a missing or mismatched secret (a 403 usually means the VAPID keys don't match), rules not published, or no phone subscribed.
