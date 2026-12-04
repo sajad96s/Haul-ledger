@@ -2,6 +2,13 @@
 
 Newest first. History before 2026-12-03 is reconstructed from `git log` and `docs/superpowers/`.
 
+## 2026-12-03 — Cost and profit per mile
+
+- Added the per-mile dashboard and block figures in `index.html`, backed by existing period cost and mileage totals.
+- Added three synthetic regressions in `tests/cost-per-mile.test.mjs` for week, month, block estimates, existing totals, overlapping diesel, DEF, credits, missing paid miles, and loss.
+- Added the specification and plan and updated the architecture, overview, task list, and handover. No runtime dependencies, ledger data, style rules, or deployment settings changed.
+- Full application suite: 122 passed, zero failures or skips.
+
 ## 2026-12-03 — Clarified statement layouts
 
 - Added a Friday prompt for undated pay statements, independent trip rows, written-out fuel date ranges, and reconciliation of three-line fuel settlements in `index.html`. Added synthetic tests in `tests/statements.test.mjs`.

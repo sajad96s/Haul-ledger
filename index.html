@@ -324,26 +324,42 @@ function summarize(p){
 }
 
 // Fuel bought on or between a block's start and delivery dates is charged to that block (split by miles if two overlap). Fuel outside any block stays a general cost.
-function allocate(){
- var per=blocks.map(function(){return 0}),un={};
- expenses.forEach(function(e,ei){
+function allocate(blockList,expenseList){
+ var per=blockList.map(function(){return 0}),un={};
+ expenseList.forEach(function(e,ei){
   if(e.cat!=='Diesel')return;
   var d=pd(e.date),hits=[];
-  blocks.forEach(function(b,bi){if(d>=pd(b.start||b.date)&&d<=pd(b.date))hits.push(bi)});
+  blockList.forEach(function(b,bi){if(d>=pd(b.start||b.date)&&d<=pd(b.date))hits.push(bi)});
   if(!hits.length){un[ei]=true;return}
-  var w=hits.map(function(bi){return (+blocks[bi].miles||0)+(+blocks[bi].dead||0)||1}),tw=w.reduce(function(a,b){return a+b},0);
+  var w=hits.map(function(bi){return totalBlockMiles(blockList[bi])||1}),tw=w.reduce(function(a,b){return a+b},0);
   hits.forEach(function(bi,k){per[bi]+=e.amt*w[k]/tw});
  });
  return {per:per,un:un}
 }
 
+function totalBlockMiles(b){return (+b.miles||0)+(+b.dead||0)}
+function periodCosts(s){return s.spent+s.fx+s.fee+s.eld}
+
+// Allocate only expenses included in the visible week or month, so the same
+// diesel is not counted twice or borrowed from a different pay period.
+function allBlockCosts(s){
+ var fuel=allocate(s.bl,s.ex).per;
+ var shared=s.spent+s.fx+s.eld-fuel.reduce(function(total,amount){return total+amount},0);
+ var miles=s.paid+s.dead;
+ return s.bl.map(function(b,i){
+  return b.pay*feeRate/100+fuel[i]+(miles>0?shared*totalBlockMiles(b)/miles:0);
+ });
+}
+function costRate(total,miles){return miles>0?(total<0?'-':'')+money(total/miles):'—'}
+function profitRate(total,miles){return miles>0?signed(total/miles):'—'}
+
 function render(){
- var p=periodAt(mode,offset),S=summarize(p),P=summarize(periodAt(mode,offset-1)),A=allocate(),h='',cmp='';
+ var p=periodAt(mode,offset),S=summarize(p),P=summarize(periodAt(mode,offset-1)),A=allocate(blocks,expenses),blockCosts=allBlockCosts(S),h='',cmp='';
  $('plabel').textContent=p.label;
  if(P.bl.length||P.ex.length){var dd=S.profit-P.profit;cmp='<div class="label">'+(dd<0?'Down ':'Up ')+money(dd)+' vs last '+mode+'</div>'}
  h+=SEC('money');
  h+='<div class="card hero'+(S.profit<0?' neg':'')+'"><div class="label">Net Profit</div><div class="big">'+signed(S.profit)+'</div>'+cmp+'</div>';
- h+='<div class="grid2"><div class="card"><div class="label">Revenue</div><div class="mid green">'+signed(S.income)+'</div></div><div class="card"><div class="label">Expenses</div><div class="mid'+(zero(S.spent+S.fx+S.fee+S.eld)?'':' red')+'">'+neg(S.spent+S.fx+S.fee+S.eld)+'</div></div></div>';
+ h+='<div class="grid2"><div class="card"><div class="label">Revenue</div><div class="mid green">'+signed(S.income)+'</div></div><div class="card"><div class="label">Expenses</div><div class="mid'+(zero(periodCosts(S))?'':' red')+'">'+neg(periodCosts(S))+'</div></div></div>';
  h+='<div class="card"><div class="label">'+(mode==='week'?'Arriving in your account':'Landed in your account')+'</div><div class="big'+(S.arriving<0?' red':'')+'">'+(S.arriving<0?'-':'')+money(S.arriving)+'</div><div class="label">'+(mode==='week'?'Payday Friday '+fmt(p.pay)+': blocks '+fmt(p.s)+' - '+fmt(p.e)+', fuel '+fmt(new Date(p.pay.getFullYear(),p.pay.getMonth(),p.pay.getDate()-8))+' - '+fmt(new Date(p.pay.getFullYear(),p.pay.getMonth(),p.pay.getDate()-2)):'After company fee, ELD and fuel card')+'</div></div>';
  h+='<div class="grid2"><button class="btn" onclick="goBlock()">+ Add Block</button><button class="btn alt" onclick="goExp()">+ Add Expense</button></div>';
  var tg=target*S.days/7;
@@ -355,7 +371,7 @@ function render(){
  h+='</div>';
  var tm=S.paid+S.dead,fuelOn=0,fuelGen=0;
  S.ex.forEach(function(e){if(e.cat==='Diesel'){if(A.un[e.i])fuelGen+=e.amt;else fuelOn+=e.amt}});
- h+='<div class="card">'+r('Blocks',S.bl.length)+(S.fee+S.eld>0?r('Company fee ('+feeRate+'%)','-'+money(S.fee))+r('ELD device','-'+money(S.eld)):'')+r('Paid miles',num(S.paid))+r('Deadhead miles',num(S.dead))+(tm?r('Cost per mile (all miles)',money((S.spent+S.fx+S.fee+S.eld)/tm))+r('Profit per mile (all miles)',signed(S.profit/tm)):'')+(S.gal>0&&tm?r('Average MPG (from fuel logged)',(tm/S.gal).toFixed(1)):'')+(S.fuel>0?r('Fuel on blocks',money(fuelOn))+r('Fuel between blocks',money(fuelGen)):'')+'</div>';
+ h+='<div class="card">'+r('Blocks',S.bl.length)+(S.fee+S.eld>0?r('Company fee ('+feeRate+'%)','-'+money(S.fee))+r('ELD device','-'+money(S.eld)):'')+r('Paid miles',num(S.paid))+r('Deadhead miles',num(S.dead))+(tm>0?r('Rate per mile (paid miles)',costRate(S.income,S.paid))+r('Cost per mile (all miles)',costRate(periodCosts(S),tm))+r('Profit per mile (all miles)',profitRate(S.profit,tm)):'')+(S.gal>0&&tm?r('Average MPG (from fuel logged)',(tm/S.gal).toFixed(1)):'')+(S.fuel>0?r('Fuel on blocks',money(fuelOn))+r('Fuel between blocks',money(fuelGen)):'')+'</div>';
  var hs=[];
  for(var k=5;k>=0;k--){var pp=periodAt(mode,offset-k);hs.push({l:pp.short,v:summarize(pp).profit})}
  var mx=Math.max.apply(null,hs.map(function(x){return Math.abs(x.v)}).concat([1]));
@@ -364,9 +380,10 @@ function render(){
  h+=SEC('inc');
  h+='<h2>Income</h2><div class="card">';
  if(!S.bl.length)h+='<div class="label">No blocks in this '+mode+' yet.</div>';
- S.bl.forEach(function(b){
+ S.bl.forEach(function(b,i){
+  var miles=totalBlockMiles(b),cost=blockCosts[i];
   var f=A.per[b.i],pf=S.fuel>0?Math.round(f/S.fuel*100)+'% of fuel':'';
-  h+='<div class="item"><div class="top"><span>'+esc(b.id)+'</span><b class="green">+'+money(b.pay)+'</b></div><div class="sub">'+fmt(pd(b.date))+': '+num(b.miles)+' mi'+(b.dead?' (+'+num(b.dead)+' empty)':'')+(b.miles?', '+money(b.pay/b.miles)+'/mi':'')+'</div><div class="sub">Fuel '+money(f)+(pf?' ('+pf+')':'')+', after fee and fuel <b class="'+(b.pay*(1-feeRate/100)-f<0?'red':'green')+'">'+signed(b.pay*(1-feeRate/100)-f)+'</b></div><div class="acts"><button onclick="editBlock('+b.i+')">edit</button><button class="del" onclick="delBlock('+b.i+')">delete</button></div></div>';
+  h+='<div class="item"><div class="top"><span>'+esc(b.id)+'</span><b class="green">+'+money(b.pay)+'</b></div><div class="sub">'+fmt(pd(b.date))+': '+num(b.miles)+' mi'+(b.dead?' (+'+num(b.dead)+' empty)':'')+'</div><div class="sub">Rate '+costRate(b.pay,b.miles)+' · Cost '+costRate(cost,miles)+' · Profit '+profitRate(b.pay-cost,miles)+' per mile</div><div class="sub">Fuel '+money(f)+(pf?' ('+pf+')':'')+', after fee and fuel <b class="'+(b.pay*(1-feeRate/100)-f<0?'red':'green')+'">'+signed(b.pay*(1-feeRate/100)-f)+'</b></div><div class="acts"><button onclick="editBlock('+b.i+')">edit</button><button class="del" onclick="delBlock('+b.i+')">delete</button></div></div>';
  });
  h+='</div>'+SEC('exp')+'<h2>Expenses</h2><div class="card">';
  if(!S.ex.length)h+='<div class="label">No expenses in this '+mode+' yet.</div>';

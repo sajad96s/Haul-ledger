@@ -25,6 +25,8 @@ Four tabs: **Dashboard, Add Block, Add Expense, More**, plus a Receipts screen.
 - **Evening reminder (push):** at 8 p.m. Pacific, each phone that turned it on gets "Nothing logged today…" or "Anything else from today?", plus a line for each service within 500 miles of due or overdue. Sent from GitHub Actions. One-time owner setup: `docs/push-setup.md`.
 - **Wide (MacBook) layout** at 1024px+: sidebar, capped frame, three-column dashboard, two-column forms and More, wide receipts and viewer.
 
+Each block and the week and month dashboard show rate, cost, and profit per mile. Cost and profit include deadhead miles and all applicable ledger costs. Block figures estimate each block's share of period costs.
+
 ## Requirements the owner has stated (from `docs/superpowers/specs/`)
 
 - Free: Firebase Spark plan, GitHub Actions free minutes.

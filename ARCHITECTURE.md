@@ -50,6 +50,10 @@ docs/superpowers/specs|plans/   approved designs and implementation plans
 - Push: `renderPush`, `pushToggle`, `pushOff`, `pushRefresh`, `pushCloud`.
 - Test hook: `window.__HL_TEST__`.
 
+## Per-mile figures
+
+The dashboard keeps gross rate on paid miles. Cost and profit divide by paid plus deadhead miles. Weekly and monthly totals reuse `summarize`, including the configured company cut and weekly fee, fixed costs, and all applicable logged expenses and credits. In the selected period, `allBlockCosts` assigns each block its own company cut and date-matched diesel, then distributes other period costs in proportion to total miles. Overlapping diesel is split by miles. A block with no reported mileage has no per-mile result, though its costs still count toward the period. Existing period definitions, paycheck math, and the prior diesel attribution display remain separate and unchanged.
+
 ## Shared ledger concurrency
 
 The shared document remains `ledgers/main`. The browser queues field-level changes in its per-account local outbox and applies them to the latest document in a Firestore transaction. Transaction retries re-read the document. Internal row IDs keep edits attached to the right entry and are stripped from backup exports. Existing records gain IDs without a separate migration. Ledger settings are compared individually and new blocks contribute an additive odometer increment. A per-browser acknowledgment and document version prevent replaying an acknowledged change or applying an older snapshot.
