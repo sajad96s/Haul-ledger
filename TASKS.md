@@ -4,6 +4,14 @@ Priorities: **P1** next, **P2** should do, **P3** nice to have.
 
 ## Ready for draft review
 
+- Shared-ledger concurrency fix on `codex/concurrent-ledger-sync`. Review transaction behavior, conflict handling, and synthetic regression evidence before merge. Backup and restore development remains parked.
+
+## Ready for draft review
+
+- Evening reminder reliability on `codex/reminder-run-reliability`: report skipped and unsuccessful sends as failures, record anonymous device results, and allow late scheduled sends. Live verification and rollout await approval.
+
+## Ready for draft review
+
 - Weekly company statement import on `codex/weekly-statement-import`. Review the synthetic test results and privately verify both actual company layouts on an iPhone before approving deployment.
 
 ## In progress

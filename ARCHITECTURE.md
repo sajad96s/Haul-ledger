@@ -50,13 +50,23 @@ docs/superpowers/specs|plans/   approved designs and implementation plans
 - Push: `renderPush`, `pushToggle`, `pushOff`, `pushRefresh`, `pushCloud`.
 - Test hook: `window.__HL_TEST__`.
 
+## Shared ledger concurrency
+
+The shared document remains `ledgers/main`. The browser queues field-level changes in its per-account local outbox and applies them to the latest document in a Firestore transaction. Transaction retries re-read the document. Internal row IDs keep edits attached to the right entry and are stripped from backup exports. Existing records gain IDs without a separate migration. Ledger settings are compared individually and new blocks contribute an additive odometer increment. A per-browser acknowledgment and document version prevent replaying an acknowledged change or applying an older snapshot.
+
+Different rows and different fields on the same row can sync independently. If both phones change the same field differently, or a deletion conflicts with an edit, the earlier shared change stays in Firestore and the second change is kept on its device. The conflict prompt lets the user explicitly apply their edit. Cancel leaves the queue paused on that device. Reopen the app to review the conflict again. No Firestore rule, collection, or push-sender change is required by the repository's rules. Both phones must load the updated app before relying on the fix because an already-open old version can still write a whole stale ledger.
+
 ## Company statement import
 
 `index.html` uses the pinned same-origin PDF.js legacy assets in `vendor/pdfjs/` for PDF text extraction and reuses the existing browser OCR for screenshots. `parseCompanyStatement` validates unit 2008 and the pay and fuel date ranges before `statementCompare` checks against ledger entries. The original file and parsed document stay in IndexedDB, scoped by signed-in account (or the local ledger), Friday, and statement kind. Only explicitly approved entry changes use the existing ledger sync. Paycheck estimates use statement cents, the existing pay-week helpers, a 12% cut, the $45 fee, and net diesel, DEF and discounts. They are separate from dashboard calculations.
 
 ## Evening reminder sender
 
-`.github/workflows/reminders.yml` runs at 03:05 and 04:05 UTC (covering 8 p.m. Pacific across daylight saving) and on manual dispatch with `force`. `push/send.mjs` sends only in the 8 p.m. Los Angeles hour, once per evening, one run at a time; reads the ledger with a service account, builds the text in `push/message.mjs`, sends Web Push with VAPID, and logs which step failed and why without printing keys. Secrets: `FIREBASE_SERVICE_ACCOUNT`, `VAPID_PUBLIC`, `VAPID_PRIVATE`, `VAPID_SUBJECT` (GitHub Actions secrets).
+`.github/workflows/reminders.yml` schedules one run at 8:05 p.m. Pacific using `America/Los_Angeles`, and supports manual dispatch with `force`. Scheduled jobs target the most recent 8:05 p.m. Pacific, even if GitHub starts them past midnight. `push/send.mjs` reads the ledger with the service account, builds the existing message with `push/message.mjs`, and sends Web Push with VAPID. It reports subscribed, attempted, accepted, failed, expired/removed, and previously accepted device counts and anonymous per-device outcomes. An unsuccessful or skipped run exits nonzero. Provider acceptance does not confirm display on an iPhone.
+
+All reminder jobs serialize through GitHub Actions. The sender checkpoints provider acceptances per date and subscription in `ledgers/main/push/_state`, using the existing `lastSent` field for compatibility with old runs. A run repeated for the same evening attempts only subscriptions that have not been accepted. Forced runs leave the evening's checkpoint unchanged. A provider acceptance followed by an interrupted or failed checkpoint can lead to a duplicate on retry.
+
+Secrets: `FIREBASE_SERVICE_ACCOUNT`, `VAPID_PUBLIC`, `VAPID_PRIVATE`, `VAPID_SUBJECT` (GitHub Actions secrets).
 
 ## Technical decisions to preserve
 

@@ -276,9 +276,9 @@ function $(id){return document.getElementById(id)}
 function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var blocks=ld('hl_blocks',[]),expenses=ld('hl_expenses',[]),target=+ld('hl_target',0)||0,fixed=ld('hl_fixed',[]),services=ld('hl_services',[]),odo=+ld('hl_odo',0)||0,feeRate=+ld('hl_fee',12),eldWk=+ld('hl_eld',45);
-var mode='week',offset=0,editB=-1,editE=-1;
+var mode='week',offset=0,editB=-1,editE=-1,blockEdit=null,expenseEdit=null;
 function saveLocal(){sv('hl_blocks',blocks);sv('hl_expenses',expenses);sv('hl_target',target);sv('hl_fixed',fixed);sv('hl_services',services);sv('hl_odo',odo);sv('hl_fee',feeRate);sv('hl_eld',eldWk)}
-function saveAll(){saveLocal();pushCloud(600)}
+function saveAll(odoAdd,edited){queueLedgerChange(odoAdd,edited);saveLocal();pushCloud(600)}
 function esc(s){return String(s==null?'':s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;')}
 function sum(a,k){return a.reduce(function(s,x){return s+(+x[k]||0)},0)}
 function money(n){return '$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
@@ -424,40 +424,54 @@ function show(t){
 function cancelEdit(){resetBlock();resetExp();show('dash')}
 
 // ---------- blocks ----------
-function resetBlock(){editB=-1;['bId','bMiles','bDead','bPay'].forEach(function(i){$(i).value=''});$('bStart').value=iso(new Date());$('bDate').value=iso(new Date());$('bTitle').textContent='New block';$('bBtn').textContent='Save Block';$('bCancel').className='btn alt hidden';$('bScan').textContent=''}
+function resetBlock(){editB=-1;blockEdit=null;['bId','bMiles','bDead','bPay'].forEach(function(i){$(i).value=''});$('bStart').value=iso(new Date());$('bDate').value=iso(new Date());$('bTitle').textContent='New block';$('bBtn').textContent='Save Block';$('bCancel').className='btn alt hidden';$('bScan').textContent=''}
 function saveBlock(){
  var b={id:$('bId').value.trim(),date:$('bDate').value,start:$('bStart').value||$('bDate').value,miles:parseFloat($('bMiles').value)||0,dead:parseFloat($('bDead').value)||0,pay:parseFloat($('bPay').value)||0};
  if(!b.id||!b.date||!b.pay){alert('Please fill in Block ID, delivery date and payout.');return}
  if(b.start>b.date)b.start=b.date;
- if(editB>=0){if(blocks[editB].tripIds)b.tripIds=blocks[editB].tripIds;blocks[editB]=b}else{blocks.push(b);odo+=b.miles+b.dead}
- saveAll();jumpTo(b.date);resetBlock();show('dash');
+ var milesAdded=0,edited;
+ if(editB>=0){
+  var at=blockEdit&&blockEdit._hlId?rowIndex(blocks,blockEdit._hlId):editB;
+  if(blockEdit&&blockEdit._hlId){edited={key:'blocks',row:editBaseline(blockEdit,blocks[at],b)};b._hlId=blockEdit._hlId}
+  var existing=blocks[at]||blockEdit;
+  if(existing&&existing.tripIds)b.tripIds=existing.tripIds;
+  if(at>=0)blocks[at]=b;else blocks.push(b);
+ }else{blocks.push(b);milesAdded=b.miles+b.dead;odo+=milesAdded}
+ saveAll(milesAdded,edited);jumpTo(b.date);resetBlock();show('dash');
 }
-function editBlock(i){var b=blocks[i];editB=i;show('block');$('bId').value=b.id;$('bStart').value=b.start||b.date;$('bDate').value=b.date;$('bMiles').value=b.miles||'';$('bDead').value=b.dead||'';$('bPay').value=b.pay;$('bTitle').textContent='Edit block';$('bBtn').textContent='Update Block';$('bCancel').className='btn alt'}
+function editBlock(i){var b=blocks[i];blockEdit=syncCopy(b);editB=i;show('block');$('bId').value=b.id;$('bStart').value=b.start||b.date;$('bDate').value=b.date;$('bMiles').value=b.miles||'';$('bDead').value=b.dead||'';$('bPay').value=b.pay;$('bTitle').textContent='Edit block';$('bBtn').textContent='Update Block';$('bCancel').className='btn alt'}
 function delBlock(i){if(confirm('Delete this block?')){blocks.splice(i,1);saveAll();render()}}
 
 // ---------- expenses ----------
-function resetExp(){editE=-1;editSnap=null;rGen++;$('eBtn').disabled=false;pendingR=null;dropR=false;showPreview(null);photoAvail();['eAmt','eGal','eNote'].forEach(function(i){$(i).value=''});$('eDate').value=iso(new Date());$('eCat').selectedIndex=0;$('ePaid').selectedIndex=0;$('ppg').textContent='';$('eTitle').textContent='New expense';$('eBtn').textContent='Save Expense';$('eCancel').className='btn alt hidden';$('eScan').textContent='';catChange()}
+function resetExp(){editE=-1;editSnap=null;expenseEdit=null;rGen++;$('eBtn').disabled=false;pendingR=null;dropR=false;showPreview(null);photoAvail();['eAmt','eGal','eNote'].forEach(function(i){$(i).value=''});$('eDate').value=iso(new Date());$('eCat').selectedIndex=0;$('ePaid').selectedIndex=0;$('ppg').textContent='';$('eTitle').textContent='New expense';$('eBtn').textContent='Save Expense';$('eCancel').className='btn alt hidden';$('eScan').textContent='';catChange()}
 function catChange(){$('gRow').style.display=$('eCat').value==='Diesel'?'':'none'}
 function calcPpg(){var a=parseFloat($('eAmt').value),g=parseFloat($('eGal').value);$('ppg').textContent=a>0&&g>0?money(a/g)+' per gallon':''}
 function saveExp(){
  var e={cat:$('eCat').value,date:$('eDate').value,amt:parseFloat($('eAmt').value)||0,card:$('ePaid').selectedIndex===1,note:$('eNote').value.trim()};
  if(e.cat==='Diesel')e.gal=parseFloat($('eGal').value)||0;
  if(!e.date||!e.amt){alert('Please fill in date and amount.');return}
- var at=findEdited(),old=at>=0?expenses[at]:null,oldRid=old&&old.rid;
+ var at=findEdited(),old=at>=0?expenses[at]:null,oldRid=old&&old.rid,edited;
  if(pendingR&&canKeepPhotos()){e.rid=newRid();e.rbytes=pendingR.bytes;putReceipt(e.rid,{full:pendingR.full,thumb:pendingR.thumb,w:pendingR.w,h:pendingR.h},oldRid?{rid:oldRid,rbytes:old.rbytes}:null)}
  else if(oldRid&&!dropR){e.rid=oldRid;e.rbytes=old.rbytes}
+ if(expenseEdit&&expenseEdit.row._hlId){
+  e._hlId=expenseEdit.row._hlId;
+  edited={key:'expenses',row:editBaseline(expenseEdit.row,old,e,expenseEdit.form)};
+ }
  if(old&&old.statementKey){e.statementKey=old.statementKey;e.statementProduct=old.statementProduct}
  if(at>=0)expenses[at]=e;else expenses.push(e);
- if(oldRid&&dropR&&!e.rid)delReceipt(oldRid);
- saveAll();jumpTo(mode==='week'&&isFuel(e)?iso(function(x){x.setDate(x.getDate()-6);return x}(fuelPayday(pd(e.date)))):e.date);resetExp();show('dash');
+ saveAll(0,edited);
+ if(oldRid&&dropR&&!e.rid)safeReceiptDelete(oldRid);
+ jumpTo(mode==='week'&&isFuel(e)?iso(function(x){x.setDate(x.getDate()-6);return x}(fuelPayday(pd(e.date)))):e.date);resetExp();show('dash');
 }
 function editExp(i){
  var e=expenses[i],sel=$('eCat');resetExp();editE=i;editSnap={rid:e.rid,cat:e.cat,date:e.date,amt:e.amt};show('exp');loadPreview(e.rid);
  if([].slice.call(sel.options).map(function(o){return o.value}).indexOf(e.cat)<0)sel.add(new Option(e.cat));
  sel.value=e.cat;catChange();$('eDate').value=e.date;$('eAmt').value=e.amt;$('eGal').value=e.gal||'';$('ePaid').selectedIndex=e.card?1:0;$('eNote').value=e.note||'';calcPpg();
+ expenseEdit={row:syncCopy(e),form:{cat:e.cat,date:e.date,amt:e.amt,card:!!e.card,note:(e.note||'').trim()}};
+ if(e.cat==='Diesel')expenseEdit.form.gal=e.gal||0;
  $('eTitle').textContent='Edit expense';$('eBtn').textContent='Update Expense';$('eCancel').className='btn alt';
 }
-function delExp(i){if(confirm('Delete this expense?')){var rid=expenses[i].rid;expenses.splice(i,1);saveAll();render();if(rid)delReceipt(rid)}}
+function delExp(i){if(confirm('Delete this expense?')){var rid=expenses[i].rid;expenses.splice(i,1);saveAll();render();if(rid)safeReceiptDelete(rid)}}
 
 // ---------- more: target, fixed costs, truck, backup ----------
 function renderMore(){
@@ -495,7 +509,7 @@ function doneSvc(i){
  saveAll();renderMore();
 }
 function delSvc(i){if(confirm('Remove this service?')){services.splice(i,1);saveAll();renderMore()}}
-function backup(){return JSON.stringify({app:'haul-ledger',blocks:blocks,expenses:expenses,target:target,fixed:fixed,services:services,odo:odo,fee:feeRate,eld:eldWk})}
+function backup(){return JSON.stringify(ledgerData(),function(k,v){return k==='_hlId'?undefined:v})}
 function setData(d){blocks=d.blocks||[];expenses=d.expenses||[];target=+d.target||0;fixed=d.fixed||[];services=d.services||[];odo=+d.odo||0;feeRate=d.fee==null?12:+d.fee;eldWk=d.eld==null?45:+d.eld}
 function exportData(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='haul-ledger-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove()}
 function copyData(){
@@ -654,6 +668,7 @@ function attachPhoto(file){
 // The expense being edited, found again by its contents in case a sync reordered the list. -1: not editing, or it is gone.
 function findEdited(){
  if(editE<0||!editSnap)return -1;
+ if(expenseEdit&&expenseEdit.row._hlId)return rowIndex(expenses,expenseEdit.row._hlId);
  var same=function(x){return x&&x.rid===editSnap.rid&&x.cat===editSnap.cat&&x.date===editSnap.date&&x.amt===editSnap.amt};
  if(same(expenses[editE]))return editE;
  for(var i=0;i<expenses.length;i++)if(same(expenses[i]))return i;
@@ -665,7 +680,7 @@ function forgetReceipt(i){var e=expenses[i];if(!e)return;delete e.rid;delete e.r
 // prev: the photo this one replaces. It is deleted only once the new one is stored, and restored if storing fails.
 function putReceipt(rid,rec,prev){
  var p;try{p=receiptStore().put(rid,rec)}catch(err){p=Promise.reject(err)}
- p.then(function(){if(prev)delReceipt(prev.rid);if(rNotice){rNotice='';setSync('')}},function(){
+ p.then(function(){if(prev)safeReceiptDelete(prev.rid);if(rNotice){rNotice='';setSync('')}},function(){
   for(var i=0;i<expenses.length;i++)if(expenses[i].rid===rid){
    if(prev){expenses[i].rid=prev.rid;expenses[i].rbytes=prev.rbytes;saveAll();refreshView()}else forgetReceipt(i);
    break;
@@ -820,30 +835,226 @@ function pushRefresh(){
 // ---------- shared ledger (sign in + live sync) ----------
 var FB={apiKey:"AIzaSyDwnRsPPZBIh2XsSkhV-MR_uhrjgCqLpZ8",authDomain:"haul-ledger-81f79.firebaseapp.com",projectId:"haul-ledger-81f79",storageBucket:"haul-ledger-81f79.firebasestorage.app",messagingSenderId:"75352148819",appId:"1:75352148819:web:0249f127ef456ad97b2fa6"};
 var auth=null,db=null,ref=null,user=null,unsub=null,pushT=null;
-function setSync(t,c){if(rNotice&&t!==rNotice&&!/^(Not|Sync error)/.test(t)){t=rNotice;c='red'}var s=$('sync');s.textContent=t;s.className='label '+(c||'')}
+function setSync(t,c){if(rNotice&&t!==rNotice&&!/^(Not|Sync error|Sync conflict|Changes could)/.test(t)){t=rNotice;c='red'}var s=$('sync');s.textContent=t;s.className='label '+(c||'')}
 function refreshView(){if($('dash').className!=='hidden')render();if($('more').className!=='hidden')renderMore();if($('st').className!=='hidden'&&statementScope()!==statementLoadedScope)loadStatementWeek()}
+var syncLists=['blocks','expenses','fixed','services'],syncFields=['target','odo','fee','eld'];
+var syncSession=null,receiptDeletes=[];
+function syncCopy(x){return JSON.parse(JSON.stringify(x))}
+function syncId(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2)}
+function ledgerData(){return {app:'haul-ledger',blocks:blocks,expenses:expenses,target:target,fixed:fixed,services:services,odo:odo,fee:feeRate,eld:eldWk}}
+function identifyLedger(data,legacy){
+ syncLists.forEach(function(k){
+  var rows=data[k]||(data[k]=[]),used=new Set(rows.map(function(row){return row._hlId}));
+  rows.forEach(function(row){
+   if(row._hlId)return;
+   if(!legacy){row._hlId=syncId();return}
+   // Older ledgers lack IDs. Derive the same IDs on both phones even if a
+   // cached list is ordered differently. Once written, an ID never changes.
+   var text=JSON.stringify(Object.keys(row).sort().map(function(f){return [f,row[f]]}));
+   var hash=2166136261;
+   for(var i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);
+   var base='legacy-'+(hash>>>0).toString(36),id=base,n=1;
+   while(used.has(id))id=base+'-'+n++;
+   row._hlId=id;used.add(id);
+  });
+ });
+ return data;
+}
+function rowIndex(rows,id){return rows.findIndex(function(row){return row._hlId===id})}
+function syncEqual(a,b){
+ if(a===b)return true;
+ if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+ var keys=Object.keys(a);
+ return keys.length===Object.keys(b).length&&keys.every(function(k){return Object.prototype.hasOwnProperty.call(b,k)&&syncEqual(a[k],b[k])});
+}
+// Preserve fields changed by the other phone while a form was open. For fields
+// this form changed, compare with the version the user actually saw.
+function editBaseline(original,current,next,form){
+ var before=syncCopy(current||original);
+ form=form||Object.assign({miles:0,dead:0},original,{start:original.start||original.date});
+ Object.keys(Object.assign({},form,next)).forEach(function(k){
+  if(k==='_hlId'||k==='rid'||k==='rbytes')return;
+  if(syncEqual(form[k],next[k])){
+   if(before[k]===undefined)delete next[k];else next[k]=before[k];
+  }else if(original[k]===undefined)delete before[k];else before[k]=original[k];
+ });
+ return before;
+}
+function syncChanges(before,after){
+ var changes=[];
+ syncFields.forEach(function(k){
+  if(!syncEqual(before[k],after[k]))changes.push({key:k,from:before[k],to:after[k]});
+ });
+ syncLists.forEach(function(k){
+  var old=new Map(before[k].map(function(row){return [row._hlId,row]}));
+  after[k].forEach(function(row){
+   var prev=old.get(row._hlId),fields=[];
+   old.delete(row._hlId);
+   if(!prev){changes.push({key:k,id:row._hlId,to:row});return}
+   Object.keys(Object.assign({},prev,row)).forEach(function(f){
+    if(!syncEqual(prev[f],row[f])){
+     var field={key:f};
+     if(prev[f]!==undefined)field.from=prev[f];
+     if(row[f]!==undefined)field.to=row[f];
+     fields.push(field);
+    }
+   });
+   if(fields.length)changes.push({key:k,id:row._hlId,fields:fields,to:row});
+  });
+  old.forEach(function(row,id){changes.push({key:k,id:id,from:row})});
+ });
+ return syncCopy(changes);
+}
+function syncConflict(){var err=new Error('Concurrent ledger change');err.code='ledger-conflict';throw err}
+function applySyncChanges(data,changes,force){
+ changes.forEach(function(change){
+  var key=change.key;
+  if(!change.id){
+   if(change.add!==undefined){data[key]=(+data[key]||0)+change.add;return}
+   if(!force&&!syncEqual(data[key],change.from)&&!syncEqual(data[key],change.to))syncConflict();
+   data[key]=change.to;return;
+  }
+  var rows=data[key],index=rowIndex(rows,change.id),row=rows[index];
+  if(change.fields){
+   if(!row){if(!force)syncConflict();rows.push(syncCopy(change.to));return}
+   change.fields.forEach(function(f){
+    if(!force&&!syncEqual(row[f.key],f.from)&&!syncEqual(row[f.key],f.to))syncConflict();
+    if(f.to===undefined)delete row[f.key];else row[f.key]=f.to;
+   });
+  }else if(change.to){
+   if(!row)rows.push(syncCopy(change.to));
+  }else if(row){
+   if(!force&&!syncEqual(row,change.from))syncConflict();
+   rows.splice(index,1);
+  }
+ });
+ return data;
+}
+function restoredLedger(data){
+ var copy=syncCopy(data);
+ copy.target=+copy.target||0;copy.odo=+copy.odo||0;
+ copy.fee=copy.fee==null?12:+copy.fee;copy.eld=copy.eld==null?45:+copy.eld;
+ return identifyLedger(copy,true);
+}
+function saveOutbox(s){
+ try{localStorage.setItem(s.key,JSON.stringify(s.outbox));return true}catch(e){
+  setSync('Changes could not be saved on this device','red');return false;
+ }
+}
+function queueLedgerChange(odoAdd,edited){
+ var s=syncSession;if(!s)return;
+ var after=identifyLedger(ledgerData(),false);
+ var before=syncCopy(s.view);
+ if(edited){
+  var rows=before[edited.key],at=rowIndex(rows,edited.row._hlId);
+  if(at>=0)rows[at]=edited.row;
+  else rows.push(edited.row);
+ }
+ var changes=syncChanges(before,after);
+ if(odoAdd)changes.forEach(function(c){if(c.key==='odo')c.add=odoAdd});
+ s.view=syncCopy(after);
+ if(!changes.length)return;
+ if(!s.remote&&!s.outbox.initial)s.outbox.initial=s.initial;
+ s.outbox.pending.push({seq:++s.outbox.seq,changes:changes});
+ saveOutbox(s);
+}
+function readCloudLedger(s,snap){
+ var cloud=snap.exists?snap.data():{};
+ return {data:restoredLedger(cloud.data||s.outbox.initial||s.initial),clients:cloud.syncClients||{},version:cloud.syncVersion||0};
+}
+function showSyncedLedger(s){
+ if(!s.remote)return;
+ var data=syncCopy(s.remote.data);
+ s.outbox.pending.forEach(function(item){
+  if(item.seq>(s.remote.clients[s.outbox.id]||0))applySyncChanges(data,item.changes,true);
+ });
+ setData(data);s.view=syncCopy(data);saveLocal();refreshView();
+}
+function acceptCloudLedger(s,remote){
+ if(s.remote&&s.remote.version>remote.version)return;
+ s.remote=remote;
+ var ack=remote.clients[s.outbox.id]||0;
+ var pending=s.outbox.pending;
+ s.outbox.pending=pending.filter(function(item){return item.seq>ack});
+ if(pending.length!==s.outbox.pending.length){if(!s.outbox.pending.length)delete s.outbox.initial;saveOutbox(s)}
+ showSyncedLedger(s);
+}
+function safeReceiptDelete(rid){
+ if(!syncSession){delReceipt(rid);return}
+ receiptDeletes.push(rid);
+ flushReceiptDeletes(syncSession);
+}
+function flushReceiptDeletes(s){
+ if(s.outbox.pending.length||s.busy||!s.remote)return;
+ receiptDeletes.splice(0).forEach(function(rid){
+  if(!expenses.some(function(e){return e.rid===rid}))delReceipt(rid);
+ });
+}
 function pushCloud(delay){
- if(!ref)return;
+ var s=syncSession;if(!s||s.busy||s.blocked||(!s.outbox.pending.length&&!s.create))return;
  clearTimeout(pushT);setSync('Saving...','yel');
  pushT=setTimeout(function(){
-  var data=JSON.parse(backup());
-  ref.set({data:data,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),by:user.email}).then(function(){setSync('Synced','green')},function(e){setSync(e&&e.code==='permission-denied'?'Not allowed':'Not synced','red')});
   pushT=null;
+  var item=s.outbox.pending[0],doc=ref;
+  s.busy=true;
+  db.runTransaction(function(tx){
+   return tx.get(doc).then(function(snap){
+    if(syncSession!==s)throw new Error('Ledger session ended');
+    var remote=readCloudLedger(s,snap);
+    if(!item&&snap.exists)return remote;
+    if(item&&(remote.clients[s.outbox.id]||0)>=item.seq)return remote;
+    if(item){
+     applySyncChanges(remote.data,item.changes,item.force);
+     remote.clients[s.outbox.id]=item.seq;
+    }
+    remote.version++;
+    tx.set(doc,{data:remote.data,syncClients:remote.clients,syncVersion:remote.version,
+     updatedAt:firebase.firestore.FieldValue.serverTimestamp(),by:s.email},{mergeFields:['data','syncClients','syncVersion','updatedAt','by']});
+    return remote;
+   });
+  }).then(function(remote){
+   if(syncSession!==s)return;
+   s.busy=false;s.create=false;
+   acceptCloudLedger(s,remote);
+   flushReceiptDeletes(s);
+   if(s.outbox.pending.length)pushCloud(0);else setSync('Synced','green');
+  },function(e){
+   if(syncSession!==s)return;
+   s.busy=false;
+   if(item&&s.outbox.pending[0]!==item){pushCloud(0);return}
+   if(e&&e.code==='ledger-conflict'){
+    s.blocked=true;setSync('Sync conflict — your edit is saved on this device','red');
+    if(confirm('You both changed the same part of the ledger. Use this device’s edit for that part? Cancel keeps your edit on this device for later review.')){
+     item.force=true;s.blocked=false;saveOutbox(s);pushCloud(0);
+    }
+    return;
+   }
+   setSync(e&&e.code==='permission-denied'?'Not allowed':'Not synced — changes saved on this device','red');
+   if(!e||e.code!=='permission-denied')pushT=setTimeout(function(){pushT=null;pushCloud(0)},5000);
+  });
  },delay||0);
 }
 function startSync(u){
+ stopSync();
  user=u;$('login').className='login hidden';setSync('Connecting...','yel');
  ref=db.collection('ledgers').doc('main');
- unsub=ref.onSnapshot(function(snap){
-  if(snap.metadata.hasPendingWrites||pushT)return;
-  if(!snap.exists){if(!snap.metadata.fromCache)pushCloud(0);return}
-  var d=snap.data().data;if(!d)return;
-  setData(d);saveLocal();refreshView();
-  if(!snap.metadata.fromCache)setSync('Synced','green');
- },function(e){setSync(e&&e.code==='permission-denied'?'Not allowed':'Sync error','red')});
+ var key='hl_sync_'+(u.uid||u.email),initial=restoredLedger(ledgerData());
+ var s={key:key,email:u.email,initial:initial,view:syncCopy(initial),
+  outbox:ld(key,{id:syncId(),seq:0,pending:[]})};
+ syncSession=s;
+ setData(initial);saveLocal();
+ unsub=ref.onSnapshot({includeMetadataChanges:true},function(snap){
+  if(syncSession!==s||snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;
+  if(!snap.exists){s.create=true;pushCloud(0);return}
+  acceptCloudLedger(s,readCloudLedger(s,snap));
+  if(!s.outbox.pending.length&&!s.busy)setSync('Synced','green');
+  else if(!s.blocked&&!pushT)pushCloud(0);
+ },function(e){if(syncSession===s)setSync(e&&e.code==='permission-denied'?'Not allowed':'Sync error','red')});
  refreshView();pushRefresh();
+ if(s.outbox.pending.length)pushCloud(0);
 }
-function stopSync(){if(unsub){unsub();unsub=null}ref=null;user=null}
+function stopSync(){if(unsub){unsub();unsub=null}clearTimeout(pushT);pushT=null;syncSession=null;receiptDeletes=[];ref=null;user=null}
+window.addEventListener('online',function(){pushCloud(0)});
 function signIn(){
  var em=$('lEmail').value.trim().toLowerCase(),pw=$('lPass').value;$('lErr').textContent='';
  if(!em||!pw){$('lErr').textContent='Enter your email and password.';return}

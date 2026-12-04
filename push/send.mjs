@@ -1,5 +1,5 @@
 // Sends the evening reminder to every phone that turned notifications on.
-// Run by .github/workflows/reminders.yml. Logs counts only: never endpoints, keys or emails.
+// Run by .github/workflows/reminders.yml. Logs counts and anonymous device outcomes, never endpoints, keys or emails.
 import { pathToFileURL } from 'node:url';
 import { localParts, buildMessage } from './message.mjs';
 
@@ -7,11 +7,14 @@ const GONE = new Set([404, 410]);
 
 // Why one send failed: the push service's host, HTTP status and reply. The full endpoint is a private
 // address for that phone, so it is cut down to its host wherever it appears.
-function sendError(endpoint, e) {
+function sendError({ endpoint, keys }, e) {
   let host = '';
   try { host = new URL(endpoint).host; } catch { /* not a URL */ }
   const raw = (e && e.body != null && String(e.body).trim()) || (e && e.message) || String(e);
-  const reason = String(raw).split(endpoint).join(host || '[endpoint]').slice(0, 300);
+  const reason = hideSecrets(String(raw), [keys.p256dh, keys.auth])
+    .split(endpoint).join(host || '[endpoint]')
+    .replace(/https?:\/\/[^\s"'<>]+/gi, '[url]')
+    .replace(/[^\s"'<>@]+@[^\s"'<>@]+\.[^\s"'<>@]+/g, '[email]').slice(0, 300);
   return { host, status: e && Number.isInteger(e.statusCode) ? e.statusCode : null, reason };
 }
 
@@ -24,25 +27,74 @@ export function sendHint(errors) {
   return 'A push service refused the notification. Ask Claude about the reason shown above.';
 }
 
-// db: { getLedger, listSubs, deleteSub, getLastSent, setLastSent }; send(sub, payload) rejects with { statusCode } on failure.
-export async function run({ db, send, now, tz, force }) {
-  const { ymd, hour } = localParts(now, tz);
-  const out = { sent: 0, removed: 0, failed: 0, errors: [] };
-  // 8 p.m. is the target; 9 p.m. catches a run GitHub started late. lastSent keeps it to one a day.
-  if (!force && hour !== 20 && hour !== 21) return { skipped: 'hour', ...out };
-  if (!force && (await db.getLastSent()) === ymd) return { skipped: 'sent-today', ...out };
-  const payload = JSON.stringify(buildMessage(await db.getLedger(), ymd));
+// A scheduled job can be delayed past midnight. Use the most recent 8:05 p.m.
+// in the configured zone, rather than discarding the run based on its start hour.
+function reminderDate(now, tz, scheduled) {
+  const { ymd, hour } = localParts(scheduled ? new Date(+now - 5 * 60_000) : now, tz);
+  if (!scheduled || hour >= 20) return ymd;
+  const previous = new Date(ymd + 'T00:00:00Z');
+  previous.setUTCDate(previous.getUTCDate() - 1);
+  return previous.toISOString().slice(0, 10);
+}
+
+export async function run({ db, send, now, tz, force, scheduled = false }) {
+  const ymd = reminderDate(now, tz, scheduled && !force);
+  const out = { date: ymd, devices: 0, attempted: 0, sent: 0, failed: 0, removed: 0,
+    alreadySent: 0, checkpointFailed: 0, outcomes: [], errors: [] };
+  if (!force && !scheduled && localParts(now, tz).hour < 20) return { ...out, skipped: 'before-evening' };
+  const state = force ? {} : await db.getDeliveryState();
   const subs = await db.listSubs();
-  const results = await Promise.allSettled(subs.map((s) => send({ endpoint: s.endpoint, keys: s.keys }, payload)));
-  for (let i = 0; i < subs.length; i++) {
-    const r = results[i];
-    if (r.status === 'fulfilled') out.sent++;
-    else if (GONE.has(r.reason && r.reason.statusCode)) {
-      try { await db.deleteSub(subs[i].id); out.removed++; } catch (e) { out.failed++; out.errors.push(sendError(subs[i].endpoint, e)); }
-    } else { out.failed++; out.errors.push(sendError(subs[i].endpoint, r.reason)); }
+  out.devices = subs.length;
+  if (!subs.length) return { ...out, skipped: 'no-devices' };
+  const accepted = new Set(state.deliveryDate === ymd ? state.acceptedIds : []);
+  subs.forEach((s, i) => {
+    if (state.lastSent !== ymd && !accepted.has(s.id)) return;
+    out.alreadySent++;
+    out.outcomes[i] = { device: i + 1, outcome: 'accepted-earlier' };
+  });
+  if (out.alreadySent === out.devices) return { ...out, skipped: 'already-sent' };
+
+  const payload = JSON.stringify(buildMessage(await db.getLedger(), ymd));
+  // Save progress after each acceptance so a rerun retries only unfinished sends.
+  for (const [i, sub] of subs.entries()) {
+    if (out.outcomes[i]) continue;
+    const status = { device: i + 1, outcome: 'accepted' };
+    out.outcomes[i] = status;
+    out.attempted++;
+    try {
+      await send({ endpoint: sub.endpoint, keys: sub.keys }, payload);
+    } catch (e) {
+      out.failed++;
+      status.outcome = 'failed';
+      out.errors.push({ device: i + 1, ...sendError(sub, e) });
+      if (GONE.has(e && e.statusCode)) {
+        status.outcome = 'expired';
+        try { await db.deleteSub(sub.id); out.removed++; }
+        catch { status.outcome = 'expired-cleanup-failed'; }
+      }
+      continue;
+    }
+    out.sent++;
+    if (!force) {
+      accepted.add(sub.id);
+      try { await db.saveAccepted(ymd, [...accepted]); }
+      catch { status.outcome = 'accepted-checkpoint-failed'; out.checkpointFailed++; }
+    }
   }
-  if (!force) await db.setLastSent(ymd);
   return out;
+}
+
+export function reportResult(result, secrets = [], log = console.log) {
+  log(hideSecrets(JSON.stringify(result), secrets));
+  const hint = sendHint(result.errors);
+  if (hint) log(hint);
+  if (result.skipped) {
+    log('Reminder did not send: ' + result.skipped + '.');
+  } else {
+    log('Push providers accepted ' + result.sent + ' of ' + result.attempted + ' attempts. ' +
+      result.alreadySent + ' device(s) were accepted earlier. Phone display is unverified.');
+  }
+  return result.skipped || result.failed || result.checkpointFailed || !result.sent ? 1 : 0;
 }
 
 // The real store: the ledger at ledgers/main, subscriptions at ledgers/main/push/{sha256(endpoint)}, state at ledgers/main/push/_state.
@@ -56,8 +108,10 @@ export function firestoreDb(fs) {
         .filter((s) => typeof s.endpoint === 'string' && s.keys);
     },
     async deleteSub(id) { await push.doc(id).delete(); },
-    async getLastSent() { const s = await state.get(); return s.exists ? (s.get('lastSent') || null) : null; },
-    async setLastSent(ymd) { await state.set({ lastSent: ymd }, { merge: true }); },
+    async getDeliveryState() { const s = await state.get(); return s.exists ? s.data() : {}; },
+    async saveAccepted(deliveryDate, acceptedIds) {
+      await state.set({ deliveryDate, acceptedIds }, { merge: true });
+    },
   };
 }
 
@@ -116,16 +170,14 @@ async function main() {
     () => webpush.setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC, env.VAPID_PRIVATE));
   const result = await step('reading the ledger or sending', 'PERMISSION_DENIED or UNAUTHENTICATED means the Firebase key is not for the haul-ledger project.', () => run({
     db: firestoreDb(getFirestore()),
-    send: (sub, payload) => webpush.sendNotification(sub, payload, { TTL: 4 * 3600, urgency: 'normal' }),
+    send: (sub, payload) => webpush.sendNotification(sub, payload, { TTL: 4 * 3600, urgency: 'normal', timeout: 15_000 }),
     now: new Date(),
     tz: 'America/Los_Angeles',
     force: env.FORCE === 'true',
+    scheduled: env.SCHEDULED === 'true',
   }));
   const secrets = need.map((k) => env[k]).filter(Boolean);
-  // The replies come from Apple's or Google's push service, but hide setting values anyway in case one is echoed back.
-  console.log(hideSecrets(JSON.stringify(result), secrets));
-  const hint = sendHint(result.errors || []);
-  if (hint) console.log(hint);
+  process.exitCode = reportResult(result, secrets);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
