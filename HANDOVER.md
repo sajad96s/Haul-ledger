@@ -2,15 +2,17 @@
 
 _Last updated: 2026-12-03, by Claude Code, after the documentation pull request was merged._
 
-## Current checkpoint — shared ledger concurrency
+## Current checkpoint — evening reminder reliability
 
-Branch `codex/concurrent-ledger-sync` starts at `main` commit `0d0d154` and contains only the authorized shared-ledger fix, regression tests, and related documentation. The tooling pilot remains separate in [draft PR #11](https://github.com/sajad96s/Haul-ledger/pull/11).
+Branch `codex/reminder-run-reliability` starts from `main` at `0d0d154`. This draft is separate from the tooling and shared-ledger PRs. It changes reminder scheduling and diagnostics only. The app design, notification text, and subscription UI are unchanged.
 
-**Exact stopping point:** `index.html` now records changes in `queueLedgerChange` and applies them in `pushCloud` against the newest shared ledger in a transaction. Offline edits remain queued locally. Same-field and delete/edit collisions prompt for explicit resolution. Cancel retains the pending change on the device and reopening the app lets the user review it again. The backup export shape and layout are preserved. Testing used synthetic data and a Firestore transaction fake.
+**Exact stopping point:** `.github/workflows/reminders.yml` schedules a single 8:05 p.m. Pacific run. `run` in `push/send.mjs` handles late starts and records each accepted device so retries can skip those devices. `reportResult` logs the totals and anonymous device outcomes and returns a failing exit code for skips, failures, or checkpoint errors. Tests use fake providers and stores. No real push was sent and no production data was accessed.
 
-**Verification:** 105 application tests passed with zero failures or skips, including six new concurrency tests. Hallmark separately passed six tests with 17 optional browser cases skipped. No real Firebase project was contacted.
+**Verification:** 105 application tests passed, with zero failures or skips. The separate Hallmark suite reported six passes and 17 optional browser skips.
 
-**Single next step:** review the draft PR and, if approved, validate simultaneous use in a non-production Firebase environment before deciding whether to merge and deploy. After an approved deployment, both phones should close any open old copy and reload the app before editing.
+PR #12, the shared-ledger conflict fix, has already merged and passed its full application suite. The owner approved merging this reminder PR next and running all app tests before proceeding to #14.
+
+**Single next step:** verify the reminder merge on main with the full suite.
 
 ## Prior main-branch handover
 

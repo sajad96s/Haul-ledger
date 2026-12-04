@@ -2,6 +2,14 @@
 
 Newest first. History before 2026-12-03 is reconstructed from `git log` and `docs/superpowers/`.
 
+## 2026-12-03 — Evening reminder reliability
+
+- Changed `.github/workflows/reminders.yml` to use one Pacific-time schedule and identify scheduled runs explicitly.
+- Updated `push/send.mjs` to handle late jobs, report unsuccessful or skipped runs with a failing exit code, and record provider acceptance by device. Updated `tests/push-send.test.mjs` with fake-transport coverage for delayed and skipped runs, expiry and errors, retries, checkpoint failure, and redaction.
+- Updated `HANDOVER.md`, `ARCHITECTURE.md`, `KNOWN_ISSUES.md`, `TASKS.md`, and `docs/push-setup.md`. The draft makes no changes to the app design or the notification message.
+- Verification: 105 application tests passed, zero failed or skipped. Hallmark separately passed six with 17 optional browser skips.
+
+
 ## 2026-12-03 — Shared ledger concurrency fix
 
 - Updated `index.html` to queue changed rows and fields, assign internal record IDs, and commit edits against the latest ledger in a Firestore transaction. The export format, pay-week logic, and design remain unchanged.

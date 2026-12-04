@@ -6,6 +6,10 @@ Priorities: **P1** next, **P2** should do, **P3** nice to have.
 
 - Shared-ledger concurrency fix on `codex/concurrent-ledger-sync`. Review transaction behavior, conflict handling, and synthetic regression evidence before merge. Backup and restore development remains parked.
 
+## Ready for draft review
+
+- Evening reminder reliability on `codex/reminder-run-reliability`: report skipped and unsuccessful sends as failures, record anonymous device results, and allow late scheduled sends. Live verification and rollout await approval.
+
 ## In progress
 
 - *(none as of 2026-12-03)*

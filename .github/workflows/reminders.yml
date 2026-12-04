@@ -1,11 +1,10 @@
 name: reminders
 
-# 8:05 p.m. Pacific: 03:05 UTC in daylight time, 04:05 UTC in standard time.
-# Both run; push/send.mjs only sends when it is the 8 p.m. hour in Los Angeles, and only once a day.
+# Schedule one run per Pacific evening, including across daylight saving changes.
 on:
   schedule:
-    - cron: '5 3 * * *'
-    - cron: '5 4 * * *'
+    - cron: '5 20 * * *'
+      timezone: 'America/Los_Angeles'
   workflow_dispatch:
     inputs:
       force:
@@ -42,4 +41,5 @@ jobs:
           VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          SCHEDULED: ${{ github.event_name == 'schedule' }}
           FORCE: ${{ inputs.force || false }}

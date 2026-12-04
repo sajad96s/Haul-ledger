@@ -63,7 +63,7 @@ A test like this doesn't use up that evening's reminder.
 
 ## Good to know
 
-- **It arrives at 8 p.m. Pacific, sometimes up to half an hour late.** GitHub runs schedules when it can. In Arizona in winter, that's 9 p.m. on your clock. From March to November it's 8 p.m. there too.
+- **It is scheduled for 8:05 p.m. Pacific.** A late GitHub job still attempts the most recent evening’s reminder. In Arizona in winter, that's 9 p.m. on your clock. From March to November it's 8 p.m. there too.
 - **It comes every evening.** If you've already logged something that day, it just asks "Anything else from today?"
 - **GitHub pauses the schedule if the repo goes 60 days with no changes.** It emails you first. To turn it back on: **Actions**, then **reminders**, then **Enable workflow**.
 - **Signing out turns notifications off on that phone.** Turn them on again in More after you sign back in.
@@ -77,6 +77,7 @@ A test like this doesn't use up that evening's reminder.
 2. **Check the run on GitHub:** **Actions**, then **reminders**, then the latest run, then **send**, then the `node send.mjs` step.
    - "Missing GitHub secret(s)" names the secret to add (steps 3 and 4).
    - "Reminder run failed (…)" says which step failed, the real reason, and what to check next. Keys are never printed: they show as `[hidden]`. To fix a secret, open it and use **Update secret** to paste it again.
-   - `"sent":0,"failed":0` means no phone has turned notifications on yet, or the phones' sign-ups expired. Turn notifications off and on again on each phone.
-   - `"failed":1` or more: `"errors"` shows each push service's host, status and reply, like `{"host":"web.push.apple.com","status":403,"reason":"{\"reason\":\"BadJwtToken\"}"}`. The line after it says what to check. A 403 almost always means one of the three VAPID settings doesn't match.
-   - `"skipped":"hour"` or `"skipped":"sent-today"` on one of the two evening runs is normal. GitHub runs it twice so a late start is still covered, and only one run sends.
+   - `devices` is the subscription count and `attempted` is the number contacted this run. `sent` counts push provider acceptances. Check the phones to confirm actual display. Each numbered device has an anonymous outcome such as `accepted`, `failed`, `expired`, or `accepted-earlier`.
+   - `"skipped":"no-devices"` means there were no active subscription records. Check that both phones show notifications are on. `"skipped":"already-sent"` means all current devices were already accepted for that evening. `"skipped":"before-evening"` means a manual run was started too early without **force**. Skips and failed attempts appear red in Actions.
+   - A failed attempt includes the provider status and a redacted reason. An expired subscription is removed when possible. If the log shows a checkpoint failure, a push may have been accepted even though the job is red.
+   - For a partial scheduled send, rerun the job before the following evening's schedule. It retries outstanding subscriptions for the same evening. A forced test deliberately sends to every subscribed device without using or updating the evening checkpoint.
