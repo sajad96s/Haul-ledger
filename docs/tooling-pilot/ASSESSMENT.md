@@ -8,6 +8,7 @@ Baseline `main` was `0d0d154`. Impeccable branch `claude/amazing-shannon-dqfrru`
 - Impeccable reported skill version 4.13.1 and installed the checksum-verified engine 0.1.35 in the local cache. Its static HTML scan ran successfully and returned zero findings. A static detector pass does not establish accessibility or rendered quality.
 - Playwright CLI 0.1.25 opened the local app, navigated between views, filled a synthetic expense note, and captured screenshots at 1440×900 and 390×844 viewports. The headless Chromium configuration avoids dependence on a machine-installed Google Chrome.
 - The unchanged application suite passed **99 of 99**, with zero failures or skips. Node was 24.22.3 in this run. The vendored Hallmark suite separately reported **6 passed, 17 skipped, 0 failed**. Its browser settings were absent. npm audit reported zero known advisories for the then-current tooling lock and push production dependencies.
+- A second clean checkout restored all tools into an empty project cache and repeated the 99/99 application run. A separate clone from GitHub recovered both identical discovery entry points and the shared handover.
 - Native discovery in two independent assistant sessions remains unverified. The Codex CLI was available, but a nested ephemeral session could not initialize because its filesystem was read-only. Claude Code was not installed in this executor. The checked-in discovery skill files are identical. See [Development Tools](../DEVELOPMENT_TOOLS.md) for the host-side check.
 
 ### Why 105 and 102 differ
