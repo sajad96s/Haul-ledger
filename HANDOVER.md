@@ -2,6 +2,18 @@
 
 _Last updated: 2026-12-03, by Claude Code, after the documentation pull request was merged._
 
+## Current checkpoint — shared ledger concurrency
+
+Branch `codex/concurrent-ledger-sync` starts at `main` commit `0d0d154` and contains only the authorized shared-ledger fix, regression tests, and related documentation. The tooling pilot remains separate in [draft PR #11](https://github.com/sajad96s/Haul-ledger/pull/11).
+
+**Exact stopping point:** `index.html` now records changes in `queueLedgerChange` and applies them in `pushCloud` against the newest shared ledger in a transaction. Offline edits remain queued locally. Same-field and delete/edit collisions prompt for explicit resolution. Cancel retains the pending change on the device and reopening the app lets the user review it again. The backup export shape and layout are preserved. Testing used synthetic data and a Firestore transaction fake.
+
+**Verification:** 105 application tests passed with zero failures or skips, including six new concurrency tests. Hallmark separately passed six tests with 17 optional browser cases skipped. No real Firebase project was contacted.
+
+**Single next step:** review the draft PR and, if approved, validate simultaneous use in a non-production Firebase environment before deciding whether to merge and deploy. After an approved deployment, both phones should close any open old copy and reload the app before editing.
+
+## Prior main-branch handover
+
 ## Current status
 
 - **Stable on `main`** (latest merge PR #8, `a839040`): ledger, pay-week dashboard, receipts, MacBook layout and evening push reminders are all merged.

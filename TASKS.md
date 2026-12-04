@@ -2,6 +2,10 @@
 
 Priorities: **P1** next, **P2** should do, **P3** nice to have.
 
+## Ready for draft review
+
+- Shared-ledger concurrency fix on `codex/concurrent-ledger-sync`. Review transaction behavior, conflict handling, and synthetic regression evidence before merge. Backup and restore development remains parked.
+
 ## In progress
 
 - *(none as of 2026-12-03)*
