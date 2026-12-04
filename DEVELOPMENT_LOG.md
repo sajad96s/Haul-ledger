@@ -2,6 +2,11 @@
 
 Newest first. History before 2026-12-03 is reconstructed from `git log` and `docs/superpowers/`.
 
+## 2026-12-03 — Isolated developer tooling pilot
+
+- Added `tools/`, paired assistant skill entry points, pinned dependencies, restoration scripts and the synthetic assessment in `docs/tooling-pilot/`. Updated the shared workflow, setup, tasks and handover. No application or existing test files changed.
+- Verified 99 application passes, six separate Hallmark passes with 17 skips, an Impeccable static scan, and Playwright CLI desktop and mobile smoke inspection. Native assistant discovery awaits host-side verification.
+
 ## 2026-12-03 — Documentation pull request merged
 
 - https://github.com/sajad96s/Haul-ledger/pull/9 merged into `main` by Claude Code with the owner's written approval (merge commit `58b3259`), after re-checking: GitHub merge state clean, no conflicts, 10 new Markdown files only, no app/design/database/deployment files changed, no sensitive data found.

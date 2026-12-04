@@ -2,6 +2,10 @@
 
 Priorities: **P1** next, **P2** should do, **P3** nice to have.
 
+## Tooling pilot
+
+- **Ready for owner review:** pinned developer tool setup and synthetic assessment on `codex/haul-ledger-tooling-pilot`. Complete native Codex and Claude Code discovery checks before broader rollout. Backup and restore remains paused.
+
 ## In progress
 
 - *(none as of 2026-12-03)*

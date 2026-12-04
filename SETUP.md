@@ -21,6 +21,10 @@ Open http://localhost:8000. Without signing in, data stays in that browser's `lo
 - Firestore rules live in `docs/firestore-rules.md` with placeholder emails. The owner pastes them into Firebase console → Firestore Database → Rules with the two real emails, then publishes.
 - The VAPID public key is in `index.html` (public by design).
 
+## Development tooling pilot
+
+See [Development Tools](docs/DEVELOPMENT_TOOLS.md) for isolated restoration and test commands.
+
 ## Tests
 
 ```bash

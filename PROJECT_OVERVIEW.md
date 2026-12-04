@@ -1,5 +1,9 @@
 # Haul Ledger: project overview
 
+## Development tooling objective
+
+The owner wants Codex and Claude Code to share a reproducible development workflow and research established open-source options before implementing complicated features. Prioritize professional quality, mobile compatibility, security, performance, maintainability and efficient AI usage. Feature and design changes require explicit approval.
+
 ## What the app is
 
 Haul Ledger is a private, iPhone-first web app (PWA) for a box-truck business that runs Amazon Relay blocks. It is a shared ledger for **blocks, fuel and expenses** that shows what each **Friday paycheck** will be, profit against a weekly target, where the money went, and truck maintenance due by mileage. The owner and their wife share one ledger through Firebase.
