@@ -52,7 +52,11 @@ docs/superpowers/specs|plans/   approved designs and implementation plans
 
 ## Evening reminder sender
 
-`.github/workflows/reminders.yml` runs at 03:05 and 04:05 UTC (covering 8 p.m. Pacific across daylight saving) and on manual dispatch with `force`. `push/send.mjs` sends only in the 8 p.m. Los Angeles hour, once per evening, one run at a time; reads the ledger with a service account, builds the text in `push/message.mjs`, sends Web Push with VAPID, and logs which step failed and why without printing keys. Secrets: `FIREBASE_SERVICE_ACCOUNT`, `VAPID_PUBLIC`, `VAPID_PRIVATE`, `VAPID_SUBJECT` (GitHub Actions secrets).
+`.github/workflows/reminders.yml` schedules one run at 8:05 p.m. Pacific using `America/Los_Angeles`, and supports manual dispatch with `force`. Scheduled jobs target the most recent 8:05 p.m. Pacific, even if GitHub starts them past midnight. `push/send.mjs` reads the ledger with the service account, builds the existing message with `push/message.mjs`, and sends Web Push with VAPID. It reports subscribed, attempted, accepted, failed, expired/removed, and previously accepted device counts and anonymous per-device outcomes. An unsuccessful or skipped run exits nonzero. Provider acceptance does not confirm display on an iPhone.
+
+All reminder jobs serialize through GitHub Actions. The sender checkpoints provider acceptances per date and subscription in `ledgers/main/push/_state`, using the existing `lastSent` field for compatibility with old runs. A run repeated for the same evening attempts only subscriptions that have not been accepted. Forced runs leave the evening's checkpoint unchanged. A provider acceptance followed by an interrupted or failed checkpoint can lead to a duplicate on retry.
+
+Secrets: `FIREBASE_SERVICE_ACCOUNT`, `VAPID_PUBLIC`, `VAPID_PRIVATE`, `VAPID_SUBJECT` (GitHub Actions secrets).
 
 ## Technical decisions to preserve
 

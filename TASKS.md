@@ -2,6 +2,10 @@
 
 Priorities: **P1** next, **P2** should do, **P3** nice to have.
 
+## Ready for draft review
+
+- Evening reminder reliability on `codex/reminder-run-reliability`: report skipped and unsuccessful sends as failures, record anonymous device results, and allow late scheduled sends. Live verification and rollout await approval.
+
 ## In progress
 
 - *(none as of 2026-12-03)*
