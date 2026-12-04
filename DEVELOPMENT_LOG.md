@@ -2,6 +2,13 @@
 
 Newest first. History before 2026-12-03 is reconstructed from `git log` and `docs/superpowers/`.
 
+## 2026-12-03 — Weekly company statement import
+
+- Implemented weekly pay and fuel statement comparison and review in `index.html`. Original PDFs/screenshots and parsed statements stay in the importing browser's IndexedDB.
+- Added pinned PDF.js legacy browser assets and license in `vendor/pdfjs/`, and synthetic browser regression tests in `tests/statements.test.mjs`. The app reuses its screenshot OCR and pay-week helpers.
+- Added the approved spec and implementation plan. Updated the handover, setup, architecture, task list, known issues, and project overview. No actual statements or pay information were used.
+- Verification: 105 application tests passed, zero failed or skipped. Hallmark separately passed six with 17 optional browser skips.
+
 ## 2026-12-03 — Documentation pull request merged
 
 - https://github.com/sajad96s/Haul-ledger/pull/9 merged into `main` by Claude Code with the owner's written approval (merge commit `58b3259`), after re-checking: GitHub merge state clean, no conflicts, 10 new Markdown files only, no app/design/database/deployment files changed, no sensitive data found.

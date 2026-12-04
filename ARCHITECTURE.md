@@ -50,6 +50,10 @@ docs/superpowers/specs|plans/   approved designs and implementation plans
 - Push: `renderPush`, `pushToggle`, `pushOff`, `pushRefresh`, `pushCloud`.
 - Test hook: `window.__HL_TEST__`.
 
+## Company statement import
+
+`index.html` uses the pinned same-origin PDF.js legacy assets in `vendor/pdfjs/` for PDF text extraction and reuses the existing browser OCR for screenshots. `parseCompanyStatement` validates unit 2008 and the pay and fuel date ranges before `statementCompare` checks against ledger entries. The original file and parsed document stay in IndexedDB, scoped by signed-in account (or the local ledger), Friday, and statement kind. Only explicitly approved entry changes use the existing ledger sync. Paycheck estimates use statement cents, the existing pay-week helpers, a 12% cut, the $45 fee, and net diesel, DEF and discounts. They are separate from dashboard calculations.
+
 ## Evening reminder sender
 
 `.github/workflows/reminders.yml` runs at 03:05 and 04:05 UTC (covering 8 p.m. Pacific across daylight saving) and on manual dispatch with `force`. `push/send.mjs` sends only in the 8 p.m. Los Angeles hour, once per evening, one run at a time; reads the ledger with a service account, builds the text in `push/message.mjs`, sends Web Push with VAPID, and logs which step failed and why without printing keys. Secrets: `FIREBASE_SERVICE_ACCOUNT`, `VAPID_PUBLIC`, `VAPID_PRIVATE`, `VAPID_SUBJECT` (GitHub Actions secrets).

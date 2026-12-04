@@ -33,6 +33,10 @@ Four tabs: **Dashboard, Add Block, Add Expense, More**, plus a Receipts screen.
 - Backups stay numbers-only; one photo per expense.
 - Phones unchanged by the desktop layout.
 
+## Company statement import
+
+The owner approved weekly pay and fuel statement review for truck 2008. Keep both originals on the importing phone and organize them under Receipts by Friday paycheck. Read PDFs or screenshots in the browser, show the two statement periods and expected deposit, and require a deliberate action for each ledger change. Use only invented data for development and testing.
+
 ## Vision
 
 As far as the repo shows: one place where both partners log every block and expense, see exactly what Friday's paycheck will be, stay on top of profit and truck maintenance, and get nudged daily so the ledger stays complete.

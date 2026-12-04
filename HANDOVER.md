@@ -2,6 +2,18 @@
 
 _Last updated: 2026-12-03, by Claude Code, after the documentation pull request was merged._
 
+## Current checkpoint — weekly company statement import
+
+Branch `codex/weekly-statement-import` starts at `main` commit `0d0d154` independently of the tooling, sync, and reminder PRs. The owner approved the feature and phone-only originals. The draft uses the existing dashboard Receipts area and changes the shared ledger only when the user approves a row.
+
+**Exact stopping point:** `statementPdfText` reads PDFs using pinned PDF.js. Screenshots use the existing OCR. `parseCompanyStatement` validates unit 2008 and the matching payday. `statementCompare` and `approveStatementRow` show and apply reviewed changes. The statement archive is IndexedDB on the importing phone. The expected deposit uses the paired statements and displays a warning if their totals cannot be confirmed.
+
+**Verification:** all 105 application tests passed, including six new statement tests. Chromium decoded an actual synthetic PDF, exercised the screenshot flow with stubbed OCR output, and reopened both local files after reload. Hallmark separately passed six tests with 17 optional browser skips. Actual company templates and iPhone behavior remain unverified.
+
+**Single next step:** review the draft and verify the real pay and fuel layouts privately on an iPhone before approving deployment. Keep actual PDFs, screenshots, and pay figures out of GitHub. Test only with synthetic equivalents. Current main's concurrent-write vulnerability remains separate in [draft PR #12](https://github.com/sajad96s/Haul-ledger/pull/12). Do not merge or deploy without explicit approval.
+
+## Prior main-branch handover
+
 ## Current status
 
 - **Stable on `main`** (latest merge PR #8, `a839040`): ledger, pay-week dashboard, receipts, MacBook layout and evening push reminders are all merged.

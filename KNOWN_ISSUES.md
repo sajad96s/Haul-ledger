@@ -2,6 +2,11 @@
 
 No failing tests on 2026-12-03 (99/99). No open pull requests. The items below are limitations, risks and unverified points.
 
+## Pending draft verification
+
+- Company statement import supports labeled rows and recognized table columns. The real company layouts and iPhone Files/OCR behavior have not been verified. Unrecognized layouts can require parser adjustments. Test privately and use synthetic equivalents for regression fixtures.
+- Statement files are an on-device archive. Clearing site storage or uninstalling the web app can remove them, so retain originals in Files.
+
 ## Possibly open
 
 - **Evening reminder delivery — unverified.** The last two merged PRs (#7, #8, 2026-12-03) only added detail to the sender's error messages ("say which step failed and why", "log why each send failed"). That points to a failing run being diagnosed. No record in the repo says the cause was found and fixed. **To check:** GitHub → Actions → reminders → latest run → `node send.mjs` step. Typical causes listed in `docs/push-setup.md`: a missing or mismatched secret (a 403 usually means the VAPID keys don't match), rules not published, or no phone subscribed.

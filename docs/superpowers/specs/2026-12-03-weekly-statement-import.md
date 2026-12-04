@@ -1,0 +1,3 @@
+# Weekly company statement import
+
+Approved December 3, 2026. Import pay and fuel PDFs or screenshots for unit 2008 on the phone. Compare each recognized row to the ledger and require the user's approval to add or fix it. Show Friday's estimate from the paired Sunday–Saturday block and Thursday–Wednesday fuel periods, applying the 12% company cut and $45 IFTA fee once. Keep source files and parsed statements in local browser storage, organized by Friday. Use synthetic fixtures only. Keep the existing design and unrelated flows. Open a draft PR after testing and await approval before merge or deployment.
