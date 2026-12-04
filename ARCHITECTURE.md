@@ -50,6 +50,12 @@ docs/superpowers/specs|plans/   approved designs and implementation plans
 - Push: `renderPush`, `pushToggle`, `pushOff`, `pushRefresh`, `pushCloud`.
 - Test hook: `window.__HL_TEST__`.
 
+## Shared ledger concurrency
+
+The shared document remains `ledgers/main`. The browser queues field-level changes in its per-account local outbox and applies them to the latest document in a Firestore transaction. Transaction retries re-read the document. Internal row IDs keep edits attached to the right entry and are stripped from backup exports. Existing records gain IDs without a separate migration. Ledger settings are compared individually and new blocks contribute an additive odometer increment. A per-browser acknowledgment and document version prevent replaying an acknowledged change or applying an older snapshot.
+
+Different rows and different fields on the same row can sync independently. If both phones change the same field differently, or a deletion conflicts with an edit, the earlier shared change stays in Firestore and the second change is kept on its device. The conflict prompt lets the user explicitly apply their edit. Cancel leaves the queue paused on that device. Reopen the app to review the conflict again. No Firestore rule, collection, or push-sender change is required by the repository's rules. Both phones must load the updated app before relying on the fix because an already-open old version can still write a whole stale ledger.
+
 ## Evening reminder sender
 
 `.github/workflows/reminders.yml` schedules one run at 8:05 p.m. Pacific using `America/Los_Angeles`, and supports manual dispatch with `force`. Scheduled jobs target the most recent 8:05 p.m. Pacific, even if GitHub starts them past midnight. `push/send.mjs` reads the ledger with the service account, builds the existing message with `push/message.mjs`, and sends Web Push with VAPID. It reports subscribed, attempted, accepted, failed, expired/removed, and previously accepted device counts and anonymous per-device outcomes. An unsuccessful or skipped run exits nonzero. Provider acceptance does not confirm display on an iPhone.

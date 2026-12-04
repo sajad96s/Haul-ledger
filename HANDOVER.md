@@ -10,7 +10,9 @@ Branch `codex/reminder-run-reliability` starts from `main` at `0d0d154`. This dr
 
 **Verification:** 105 application tests passed, with zero failures or skips. The separate Hallmark suite reported six passes and 17 optional browser skips.
 
-**Single next step:** review the draft PR and plan a controlled two-device verification after approval. Check that GitHub reports acceptance for both phones and that both actually display the notification. Merge and deployment require owner approval.
+PR #12, the shared-ledger conflict fix, has already merged and passed its full application suite. The owner approved merging this reminder PR next and running all app tests before proceeding to #14.
+
+**Single next step:** verify the reminder merge on main with the full suite.
 
 ## Prior main-branch handover
 

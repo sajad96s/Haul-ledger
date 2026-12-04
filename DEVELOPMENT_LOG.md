@@ -9,6 +9,14 @@ Newest first. History before 2026-12-03 is reconstructed from `git log` and `doc
 - Updated `HANDOVER.md`, `ARCHITECTURE.md`, `KNOWN_ISSUES.md`, `TASKS.md`, and `docs/push-setup.md`. The draft makes no changes to the app design or the notification message.
 - Verification: 105 application tests passed, zero failed or skipped. Hallmark separately passed six with 17 optional browser skips.
 
+
+## 2026-12-03 — Shared ledger concurrency fix
+
+- Updated `index.html` to queue changed rows and fields, assign internal record IDs, and commit edits against the latest ledger in a Firestore transaction. The export format, pay-week logic, and design remain unchanged.
+- Added `tests/ledger-sync.test.mjs` for concurrent additions and odometer updates, different fields of an open expense, same-field conflicts, offline replay, unrelated deletions, and deletion versus open edit. Updated the existing synthetic receipt test helper to use transactions.
+- Updated `ARCHITECTURE.md`, `HANDOVER.md`, `KNOWN_ISSUES.md`, and `TASKS.md`. Production Firestore and user data were untouched.
+- Verification: 105 application tests passed, zero failed or skipped. Hallmark separately passed six, with 17 optional browser cases skipped.
+
 ## 2026-12-03 — Documentation pull request merged
 
 - https://github.com/sajad96s/Haul-ledger/pull/9 merged into `main` by Claude Code with the owner's written approval (merge commit `58b3259`), after re-checking: GitHub merge state clean, no conflicts, 10 new Markdown files only, no app/design/database/deployment files changed, no sensitive data found.

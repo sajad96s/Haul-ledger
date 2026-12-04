@@ -2,9 +2,13 @@
 
 No failing tests on 2026-12-03 (99/99). No open pull requests. The items below are limitations, risks and unverified points.
 
-## Pending draft verification
+## Pending review
 
-- GitHub Actions can currently show green after a late skip or failed send on `main`. The draft fix makes those outcomes red and logs provider acceptance separately from phone display. Real delivery to both iPhones remains unverified.
+- Concurrent writes can overwrite ledger entries on current `main`. The draft fix queues individual changes and tests two independent browser clients with a shared Firestore transaction fake. Device and production behavior remain unverified. Both devices must load the updated version after any approved deployment.
+
+## Release verification
+
+- Evening reminder delivery on the two iPhones remains unverified. The sender reports failed and skipped runs and handles late starts.
 
 ## Possibly open
 
@@ -12,7 +16,7 @@ No failing tests on 2026-12-03 (99/99). No open pull requests. The items below a
 
 ## Limitations by design
 
-- GitHub can delay or drop scheduled jobs. The draft sender catches up when a delayed job starts, but a job that never starts cannot send or report an outcome. GitHub pauses schedules after 60 days without repo activity.
+- GitHub can delay or drop scheduled jobs. The sender can catch up after a delayed start. GitHub pauses schedules after 60 days without repo activity.
 - Push needs iOS 16.4+ and the app opened from the Home Screen; apps added before the manifest existed must be re-added.
 - Maintenance is mileage-only; odometer must be kept current (blocks add their miles automatically).
 - One photo per expense; backups exclude photos; photos count against free Firestore storage.
