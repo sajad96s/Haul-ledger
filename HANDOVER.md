@@ -4,13 +4,13 @@ _Last updated: 2026-12-03, by Claude Code, after the documentation pull request 
 
 ## Current checkpoint — weekly company statement import
 
-Branch `codex/weekly-statement-import` starts at `main` commit `0d0d154` independently of the tooling, sync, and reminder PRs. The owner approved the feature and phone-only originals. The draft uses the existing dashboard Receipts area and changes the shared ledger only when the user approves a row.
+Branch `codex/weekly-statement-import` starts at `main` commit `0d0d154` independently of the tooling, sync, and reminder PRs. The owner approved the feature and phone-only originals. The draft uses the existing dashboard Receipts area and changes the shared ledger only when the user approves a row. The owner clarified that pay sheets have no printed unit or date, and a blank block cell denotes a standalone trip.
 
-**Exact stopping point:** `statementPdfText` reads PDFs using pinned PDF.js. Screenshots use the existing OCR. `parseCompanyStatement` validates unit 2008 and the matching payday. `statementCompare` and `approveStatementRow` show and apply reviewed changes. The statement archive is IndexedDB on the importing phone. The expected deposit uses the paired statements and displays a warning if their totals cannot be confirmed.
+**Exact stopping point:** `statementPdfText` reads PDFs using pinned PDF.js. Screenshots use the existing OCR. `parseCompanyStatement` uses the Friday chosen for pay sheets and validates unit 2008 and the printed fuel period for fuel sheets. The pay prompt defaults to the first Friday after upload day. The fuel settlement parser checks the component amounts, per-stop net amounts and printed net total. `statementCompare` and `approveStatementRow` show and apply reviewed changes. The statement archive is IndexedDB on the importing phone. The expected deposit uses the paired statements and displays a warning if their totals cannot be confirmed.
 
-**Verification:** all 105 application tests passed, including six new statement tests. Chromium decoded an actual synthetic PDF, exercised the screenshot flow with stubbed OCR output, and reopened both local files after reload. Hallmark separately passed six tests with 17 optional browser skips. Actual company templates and iPhone behavior remain unverified.
+**Verification:** 107 application tests passed with zero failures or skips. Added two synthetic regressions for the clarified layouts. The parser reconciled a private transcription of both screenshots. Original PDF bytes were unavailable to the execution environment, so extraction from the originals is unverified. No real documents or figures were stored in GitHub.
 
-**Single next step:** review the draft and verify the real pay and fuel layouts privately on an iPhone before approving deployment. Keep actual PDFs, screenshots, and pay figures out of GitHub. Test only with synthetic equivalents. Current main's concurrent-write vulnerability remains separate in [draft PR #12](https://github.com/sajad96s/Haul-ledger/pull/12). Do not merge or deploy without explicit approval.
+**Single next step:** verify the original pay and fuel PDFs privately. The owner conditionally approved merging #12, #13, and #14 in that order, with the full suite after each merge, only after the original files read correctly. Stop if verification or any suite fails. Keep the tooling draft #11 separate.
 
 ## Prior main-branch handover
 

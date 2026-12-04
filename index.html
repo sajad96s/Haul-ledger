@@ -888,6 +888,66 @@ function statementRange(kind,start,end){
  if(iso(a)!==end||pd(start).getDay()!==expected)throw new Error(kind==='pay'?'The pay period must run Sunday through Saturday.':'The fuel period must run Thursday through Wednesday.');
  return iso(kind==='pay'?payday(b):fuelPayday(b));
 }
+function statementNextFriday(now){
+ var tomorrow=new Date(now);tomorrow.setDate(tomorrow.getDate()+1);
+ return iso(dayOnOrAfter(tomorrow,PAY_DAY));
+}
+function statementPayPeriod(friday){
+ if(!statementDate(friday)||pd(friday).getDay()!==PAY_DAY)throw new Error('Choose a Friday paycheck date.');
+ var end=pd(friday);end.setDate(end.getDate()-6);
+ var start=new Date(end);start.setDate(start.getDate()-6);
+ return [iso(start),iso(end)];
+}
+function statementWrittenPeriod(line){
+ var m=line.match(/^([a-z]{3,9})\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?\s*[-–—]\s*(?:([a-z]{3,9})\.?\s+)?(\d{1,2}),?\s+(\d{4})$/i);
+ if(!m)return null;
+ var start=MONS.indexOf(m[1].slice(0,3).toLowerCase())+1;
+ var end=m[4]?MONS.indexOf(m[4].slice(0,3).toLowerCase())+1:start;
+ return [statementDate(start+'/'+m[2]+'/'+(m[3]||(start>end?+m[6]-1:m[6]))),
+  statementDate(end+'/'+m[5]+'/'+m[6])];
+}
+function settlementAmounts(line){
+ return (line.match(/\$[\d,]+\.\d{2}(?!\d)/g)||[]).map(statementCents);
+}
+function settlementDate(line){
+ var m=line.match(/^(\d{1,2}\/\d{1,2}\/)(\d{2}|\d{4})(?=\s|\|)/);
+ return m?statementDate(m[1]+(m[2].length===2?'20':'')+m[2]):null;
+}
+// The settlement uses three lines per stop: fuel and subtotal, discount and
+// net total, then DEF. Require that all component amounts reconcile.
+function statementSettlementRows(lines){
+ if(!lines.some(function(line){return /\btxn\s+date\b/i.test(line)&&/\bsubtotal\b/i.test(line)}))return lines;
+ var output=[],i=0,expected=null,sum=0,stops=0;
+ while(i<lines.length){
+  var line=lines[i++],date=settlementDate(line);
+  if(!date){
+   if(/^total\b/i.test(line)){
+    var totalLine=lines[i]||'',totals=settlementAmounts(totalLine);
+    if(totals.length>=2)expected=totals[totals.length-1];
+   }
+   continue;
+  }
+  var detail=lines[i++]||'',last=lines[i++]||'';
+  var first=settlementAmounts(line),middle=settlementAmounts(detail),third=settlementAmounts(last);
+  var time=detail.match(/^(\d{1,2}):(\d{2})\s*([AP]M)\b/i);
+  if(!time||!settlementDate(last)||first.length!==5||middle.length!==5||third.length!==4||
+     first[1]||first[2]||middle[0]||middle[1]||middle[2]||third[1]||third[2]||third[3]||
+     first[0]+third[0]!==first[4]||first[4]-middle[3]!==middle[4]){
+   throw new Error('A multi-line fuel transaction did not balance. Check the original.');
+  }
+  var ref=time.slice(1).join('').toUpperCase(),qty=line.match(/\b(\d+\.\d{3})\s*\|?\s*\$\d+\.\d{3}\b/);
+  function add(product,amount,gal){
+   if(amount)output.push(date+' '+product+' Ref: '+ref+' Amount: $'+(amount/100).toFixed(2)+(gal?' Gallons: '+gal:''));
+  }
+  add('Diesel',first[0],qty&&qty[1]);
+  add('DEF',third[0]);
+  add('Discount',middle[3]);
+  sum+=middle[4];stops++;
+ }
+ if(!stops||expected===null||sum!==expected)throw new Error('The multi-line fuel transactions do not match the printed net total.');
+ output.push('Net fuel total: $'+(expected/100).toFixed(2));
+ return output;
+}
 // Accept clearly identified table columns as well as labeled rows.
 function statementRows(lines,kind){
  var header=null;
@@ -897,7 +957,7 @@ function statementRows(lines,kind){
   var names=cells.map(function(cell){
    var key=cell.toLowerCase().replace(/[#:]/g,'').trim();
    var columns={date:'date','delivery date':'date','transaction date':'date',block:'block','block id':'block',
-    trip:'trip','trip id':'trip',cost:'amount',amount:'amount',payout:'amount',gross:'amount',
+    trip:'trip','trip id':'trip','trips id':'trip',cost:'amount',amount:'amount',payout:'amount',gross:'amount',
     net:'net','net amount':'net',product:'type',type:'type',discount:'discount',
     gallons:'gallons',reference:'ref','transaction id':'ref'};
    return Object.prototype.hasOwnProperty.call(columns,key)?columns[key]:'';
@@ -906,10 +966,14 @@ function statementRows(lines,kind){
    names.indexOf('date')>=0&&names.indexOf('type')>=0&&(names.indexOf('net')>=0||names.indexOf('amount')>=0))){
    header=names;return line;
   }
-  if(!header||cells.length!==header.length)return line;
+  if(!header)return line;
+  if(kind==='pay'&&header[0]==='block'&&header[1]==='trip'&&cells.length===header.length-1&&/^[A-Z0-9-]+$/i.test(cells[0])){
+   cells.unshift('');
+  }
+  if(cells.length!==header.length)return line;
   var value={};header.forEach(function(k,i){if(k)value[k]=cells[i]});
-  if(kind==='pay'&&/^[A-Z0-9-]+$/i.test(value.block||'')&&value.amount){
-   return [value.date||'','Block: '+value.block,value.trip?'Trip: '+value.trip:'','Amount: '+value.amount].join(' | ');
+  if(kind==='pay'&&/^[A-Z0-9-]+$/i.test(value.block||value.trip||'')&&value.amount){
+   return [value.date||'',value.block?'Block: '+value.block:'',value.trip?'Trip: '+value.trip:'','Amount: '+value.amount].join(' | ');
   }
   if(kind==='fuel'&&statementDate(value.date||'')&&/^(diesel|fuel|def|discount|credit)$/i.test(value.type||'')){
    return [value.date,value.type,value.amount?'Amount: '+value.amount:'',value.net?'Net: '+value.net:'',
@@ -919,29 +983,39 @@ function statementRows(lines,kind){
   return line;
  });
 }
-function parseCompanyStatement(text,kind){
+function parseCompanyStatement(text,kind,payFriday){
  if(kind!=='pay'&&kind!=='fuel')throw new Error('Choose pay or fuel.');
  var lines=text.split(/\r?\n/).map(function(line){return line.trim()}).filter(Boolean);
  var units=Array.from(text.matchAll(/\b(?:truck|unit)(?:\s*(?:number|no\.?))?\s*[:#]?\s*(\d+)\b/gi));
- if(!units.length||units.some(function(m){return m[1]!=='2008'}))throw new Error('Could not verify that the statement is only for unit 2008.');
+ if((kind==='fuel'&&!units.length)||units.some(function(m){return m[1]!=='2008'}))throw new Error('Could not verify that the statement is only for unit 2008.');
  var periods=lines.filter(function(line){return /\b(?:period|(?:pay|fuel|statement)\s+week|week\s+of)\b/i.test(line)&&(line.match(ST_DATES)||[]).length===2});
  var dates=periods.map(function(line){return line.match(ST_DATES).map(statementDate)});
+ if(kind==='fuel')dates=dates.concat(lines.map(statementWrittenPeriod).filter(Boolean));
+ if(kind==='pay'&&payFriday)dates=[statementPayPeriod(payFriday)];
  if(!dates.length||!dates[0].every(Boolean)||dates.some(function(pair){return pair.join()!==dates[0].join()}))throw new Error('Could not identify one statement period.');
  var start=dates[0][0],end=dates[0][1],friday=statementRange(kind,start,end);
+ if(kind==='fuel')lines=statementSettlementRows(lines);
  var data={kind:kind,start:start,end:end,friday:friday,rows:[],warnings:[],cut:null,fee:null,total:null};
  var payBlocks=new Map(),payTrips=new Map(),fuelRefs=new Set();
  statementRows(lines,kind).forEach(function(line){
   if(periods.indexOf(line)>=0)return;
   var d=(line.match(ST_DATES)||[]).map(statementDate),date=d[0]||'';
   if(kind==='pay'){
-   var cut=statementMoney(line,'company (?:cut|fee)|commission'),fee=statementMoney(line,'IFTA(?: fee)?'),gross=statementMoney(line,'gross(?: pay)?|total block pay');
+   line=line.replace(/\|/g,' ');
+   var cut=statementMoney(line,'company (?:cut|fee)|commission'),fee=statementMoney(line,'IFTA(?: fee)?'),gross=statementMoney(line,'gross(?: pay)?|total block pay|^total');
    if(cut===null&&/\b12(?:\.0+)?\s*%/.test(line))cut=statementMoney(line,'12(?:\\.0+)?\\s*%');
+   if(/^percentage\s*[:=]?\s*\$?0\.12\s*$/i.test(line))data.rate=.12;
+   if(fee===null&&/^IFTA\s*[:=]?\s*\$?45\s*$/i.test(line))fee=4500;
    if(cut!==null)data.cut=Math.abs(cut);
    if(fee!==null)data.fee=Math.abs(fee);
    if(gross!==null)data.total=gross;
+   var finalTotal=statementMoney(line,'final total');
+   if(finalTotal!==null)data.finalTotal=finalTotal;
    var block=statementId(line,'block'),trip=statementId(line,'trip'),cents=statementMoney(line,'cost|amount|pay(?:out)?');
    if(!block&&!trip){if(/\b(?:block|trip)(?:\s+id)?\s*[:#]/i.test(line))data.warnings.push('An ID could not be read.');return}
-   if(!block||cents===null||cents<=0||d.length>1||(d.length&&(!date||date<start||date>end))){
+   var tripOnly=!block;
+   block=block||trip;
+   if(cents===null||cents<=0||d.length>1||(d.length&&(!date||date<start||date>end))){
     data.warnings.push('A pay row could not be verified.');return;
    }
    var prior=payBlocks.get(block),tripBlock=trip&&payTrips.get(trip);
@@ -956,7 +1030,7 @@ function parseCompanyStatement(text,kind){
     }
     prior.tripIds.push(trip);prior.cents+=cents;if(date>prior.date)prior.date=date;
    }else{
-    var row={kind:'pay',block:block,tripIds:trip?[trip]:[],date:date,cents:cents,key:'pay:'+friday+':'+block};
+    var row={kind:'pay',block:block,tripOnly:tripOnly,tripIds:trip?[trip]:[],date:date,cents:cents,key:'pay:'+friday+':'+block};
     payBlocks.set(block,row);data.rows.push(row);
    }
   }else{
@@ -985,8 +1059,11 @@ function parseCompanyStatement(text,kind){
  if(kind==='fuel'&&data.total===null)data.warnings.push('Could not confirm the net fuel total from the statement.');
  if(data.total!==null&&data.total!==computed)data.warnings.push('The rows do not add up to the statement total.');
  if(kind==='pay'){
-  if(data.cut!==Math.round(computed*.12))data.warnings.push('Could not confirm the 12% company cut from the statement.');
+  if(data.cut!==Math.round(computed*.12)&&(data.cut!==null||data.rate!==.12))data.warnings.push('Could not confirm the 12% company cut from the statement.');
   if(data.fee!==4500)data.warnings.push('Could not confirm the $45 IFTA fee from the statement.');
+  if(data.finalTotal!==undefined&&data.finalTotal!==computed-Math.round(computed*.12)-4500){
+   data.warnings.push('The pay rows and deductions do not match the printed final total.');
+  }
  }
  return data;
 }
@@ -1111,6 +1188,12 @@ function statementPdfText(file){
 }
 function importCompanyStatement(input,kind){
  var file=input.files[0];input.value='';if(!file)return;
+ var friday='';
+ if(kind==='pay'){
+  friday=prompt('Which Friday paycheck is this pay statement for? Enter YYYY-MM-DD.',statementNextFriday(new Date()));
+  if(friday===null)return;
+  try{statementPayPeriod(friday)}catch(e){statementNotice(e.message);return}
+ }
  var read=++statementRead,v=statementView,scope=statementScope();
  function current(){return read===statementRead&&v===statementView&&scope===statementScope()&&!$('st').classList.contains('hidden')}
  if(file.size>15*1024*1024){statementNotice('Choose a file under 15 MB.');return}
@@ -1121,7 +1204,7 @@ function importCompanyStatement(input,kind){
  return extraction.then(function(raw){
   if(!current())return;
   if(!raw.trim())throw new Error('No readable text. Try a clear screenshot.');
-  var doc=parseCompanyStatement(raw,kind),id=statementArchiveId(scope,doc.friday,kind);
+  var doc=parseCompanyStatement(raw,kind,friday),id=statementArchiveId(scope,doc.friday,kind);
   return statementStore('readonly',function(store){return store.get(id)}).then(function(prior){
    if(!current())return;
    if(prior&&!confirm('Replace the '+kind+' statement saved for this Friday on this phone?')){statementNotice('Keep existing statement.');return}
@@ -1154,7 +1237,7 @@ function renderStatements(){
    esc(doc.start+' to '+doc.end)+'</div><button class="btn alt" onclick="downloadStatement(\''+kind+'\')">Save original from this phone</button>';
   doc.warnings.forEach(function(w){html+='<p class="label yel">'+esc(w)+'</p>'});
   doc.rows.forEach(function(row,i){
-   var compare=comparisons[i],status=compare.status,label=row.kind==='pay'?row.block:row.label;
+   var compare=comparisons[i],status=compare.status,label=row.kind==='pay'?(row.tripOnly?'Trip '+row.block:row.block):row.label;
    var currentAmount=compare.i===undefined?null:(kind==='pay'?blocks[compare.i].pay:expenses[compare.i].amt);
    var field='st-date-'+kind+'-'+i;
    html+='<div class="item"><div class="top"><span>'+esc(label)+'</span><b>'+statementCentsText(row.cents)+'</b></div>'+

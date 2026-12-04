@@ -108,6 +108,7 @@ test('statements: actual PDF and screenshot are archived locally without changin
       });
       await page.goto(origin + '/index.html');
       await page.locator('#tStatements').click();
+      page.once('dialog', dialog => dialog.accept('2026-12-04'));
       await page.locator('#stPayFile').setInputFiles({ name: 'synthetic-pay.pdf', mimeType: 'application/pdf', buffer: syntheticPdf(PAY) });
       await page.waitForFunction(() => $('stNotice').textContent.startsWith('Statement saved'));
       await page.evaluate(fuel => { window.Tesseract = { recognize: async () => ({ data: { text: fuel } }) }; }, FUEL);
@@ -159,4 +160,55 @@ test('statements: a ledger change after review blocks a stale approval', () => w
     return [blocks[0].pay, $('stNotice').textContent];
   }, PAY);
   assert.deepEqual(result, [998, 'The ledger changed. Review this row again.']);
+}));
+
+test('statement layout: undated pay uses the selected Friday and blank block cells are independent trips', () => withApp(async page => {
+  const result = await page.evaluate(() => {
+    const text = [
+      'Block ID | Trips ID | Driver Name | Cost',
+      'BLOCK-A | TRIP-101 | Example Driver | $450.00',
+      'TRIP-102 | Example Driver | $150.00',
+      '| TRIP-103 | Example Driver | $50.00',
+      'Total: | $650.00', 'Percentage | $0.12', 'IFTA | $45', 'Final Total | $527.00',
+    ].join('\n');
+    const doc = parseCompanyStatement(text, 'pay', '2026-03-13');
+    return [statementNextFriday(pd('2026-03-12')), statementNextFriday(pd('2026-03-13')), doc];
+  });
+  assert.deepEqual(result.slice(0, 2), ['2026-03-13', '2026-03-20']);
+  const doc = result[2];
+  assert.deepEqual([doc.start, doc.end, doc.friday], ['2026-03-01', '2026-03-07', '2026-03-13']);
+  assert.deepEqual(doc.rows.map(row => [row.block, row.tripOnly, row.cents]),
+    [['BLOCK-A', false, 45000], ['TRIP-102', true, 15000], ['TRIP-103', true, 5000]]);
+  assert.equal(doc.total, 65000);
+  assert.equal(doc.finalTotal, 52700);
+  assert.deepEqual(doc.warnings, []);
+}));
+
+test('statement layout: written-out fuel week reconciles three-line transactions and rejects wrong totals', () => withApp(async page => {
+  const result = await page.evaluate(() => {
+    const text = [
+      'Driver Settlement For Unit: 2008',
+      'Mar 5–11, 2026',
+      'Txn Date Card # Trip # Auth Driver Name Fuel Qty PPG Fuel Gas Cash Disc Gal Subtotal',
+      '03/07/26 9000 123456 Example Driver 30.000 $4.000 $120.00 $0.00 $0.00 $0.00 $125.00',
+      '01:20 PM 2008 Unassigned 0.000 $0.000 $0.00 $0.00 $0.00 $10.00 $115.00',
+      '03/07/26 Example Stop 1.000 $5.000 $5.00 $0.00 $0.00 $0.00',
+      '03/10/26 9000 654321 Example Driver 10.000 $4.000 $40.00 $0.00 $0.00 $0.00 $40.00',
+      '08:10 AM 2008 Unassigned 0.000 $0.000 $0.00 $0.00 $0.00 $1.00 $39.00',
+      '03/10/26 Example Stop 0.000 $0.000 $0.00 $0.00 $0.00 $0.00',
+      'Total 40.000 $160.00 $0.00 $0.00 $165.00',
+      '0.000 $0.00 $0.00 $11.00 $154.00',
+    ].join('\n');
+    const doc = parseCompanyStatement(text, 'fuel');
+    let error;
+    try { parseCompanyStatement(text.replace('$154.00', '$153.00'), 'fuel'); } catch (e) { error = e.message; }
+    return { doc, error, crossMonth: statementWrittenPeriod('Feb 26, 2026 - Mar 4, 2026') };
+  });
+  assert.equal(result.doc.friday, '2026-03-13');
+  assert.equal(result.doc.total, 15400);
+  assert.deepEqual(result.doc.warnings, []);
+  assert.deepEqual(result.doc.rows.map(row => [row.label, row.cents]),
+    [['Diesel', 12000], ['DEF', 500], ['Discount', -1000], ['Diesel', 4000], ['Discount', -100]]);
+  assert.deepEqual(result.crossMonth, ['2026-02-26', '2026-03-04']);
+  assert.match(result.error, /printed net total/);
 }));
