@@ -10,6 +10,10 @@ Priorities: **P1** next, **P2** should do, **P3** nice to have.
 
 - Evening reminder reliability on `codex/reminder-run-reliability`: report skipped and unsuccessful sends as failures, record anonymous device results, and allow late scheduled sends. Live verification and rollout await approval.
 
+## Ready for draft review
+
+- Weekly company statement import on `codex/weekly-statement-import`. Review the synthetic test results and privately verify both actual company layouts on an iPhone before approving deployment.
+
 ## In progress
 
 - *(none as of 2026-12-03)*

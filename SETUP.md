@@ -21,6 +21,10 @@ Open http://localhost:8000. Without signing in, data stays in that browser's `lo
 - Firestore rules live in `docs/firestore-rules.md` with placeholder emails. The owner pastes them into Firebase console → Firestore Database → Rules with the two real emails, then publishes.
 - The VAPID public key is in `index.html` (public by design).
 
+## Import company statements
+
+On the dashboard, under **Receipts**, open **Company statements**. Import pay and fuel PDFs, or choose a screenshot with the same file picker. When importing pay, confirm or change the suggested Friday in YYYY-MM-DD format. Open past statements by selecting their Friday paycheck date. Keep the originals in Files as well, because clearing site data or removing the web app can remove the local archive. The first screenshot scan can require internet for the existing OCR assets. Do not add real statements or screenshots to this public repo.
+
 ## Tests
 
 ```bash

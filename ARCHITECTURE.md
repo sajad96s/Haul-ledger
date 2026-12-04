@@ -56,6 +56,10 @@ The shared document remains `ledgers/main`. The browser queues field-level chang
 
 Different rows and different fields on the same row can sync independently. If both phones change the same field differently, or a deletion conflicts with an edit, the earlier shared change stays in Firestore and the second change is kept on its device. The conflict prompt lets the user explicitly apply their edit. Cancel leaves the queue paused on that device. Reopen the app to review the conflict again. No Firestore rule, collection, or push-sender change is required by the repository's rules. Both phones must load the updated app before relying on the fix because an already-open old version can still write a whole stale ledger.
 
+## Company statement import
+
+`index.html` uses the pinned same-origin PDF.js legacy assets in `vendor/pdfjs/` for PDF text extraction and reuses the existing browser OCR for screenshots. `parseCompanyStatement` validates unit 2008 and the pay and fuel date ranges before `statementCompare` checks against ledger entries. The original file and parsed document stay in IndexedDB, scoped by signed-in account (or the local ledger), Friday, and statement kind. Only explicitly approved entry changes use the existing ledger sync. Paycheck estimates use statement cents, the existing pay-week helpers, a 12% cut, the $45 fee, and net diesel, DEF and discounts. They are separate from dashboard calculations.
+
 ## Evening reminder sender
 
 `.github/workflows/reminders.yml` schedules one run at 8:05 p.m. Pacific using `America/Los_Angeles`, and supports manual dispatch with `force`. Scheduled jobs target the most recent 8:05 p.m. Pacific, even if GitHub starts them past midnight. `push/send.mjs` reads the ledger with the service account, builds the existing message with `push/message.mjs`, and sends Web Push with VAPID. It reports subscribed, attempted, accepted, failed, expired/removed, and previously accepted device counts and anonymous per-device outcomes. An unsuccessful or skipped run exits nonzero. Provider acceptance does not confirm display on an iPhone.
