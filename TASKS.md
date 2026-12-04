@@ -2,6 +2,10 @@
 
 Priorities: **P1** next, **P2** should do, **P3** nice to have.
 
+## Cost per mile
+
+- The owner approved [PR #15](https://github.com/sajad96s/Haul-ledger/pull/15) for release. Check the week, month, and per-block figures on the live dashboard.
+
 ## Ready for draft review
 
 - Shared-ledger concurrency fix on `codex/concurrent-ledger-sync`. Review transaction behavior, conflict handling, and synthetic regression evidence before merge. Backup and restore development remains parked.
