@@ -4,7 +4,7 @@ Priorities: **P1** next, **P2** should do, **P3** nice to have.
 
 ## Cost per mile
 
-- Ready for review on `codex/cost-per-mile`. Confirm the week, month and per-block presentation and allocation before approving merge.
+- The owner approved [PR #15](https://github.com/sajad96s/Haul-ledger/pull/15) for release. Check the week, month, and per-block figures on the live dashboard.
 
 ## Ready for draft review
 

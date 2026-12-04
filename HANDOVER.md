@@ -1,12 +1,12 @@
 # Haul Ledger: handover
 
-## Current checkpoint — cost per mile draft
+## Approved release — cost per mile
 
-Branch `codex/cost-per-mile` starts from `main` at `456267f`. `index.html` now shows rate, cost and profit per mile for individual blocks and for the week and month dashboard. `allBlockCosts` uses the block's own company cut and directly attributable diesel within the selected period, then spreads the remaining costs by paid plus deadhead miles. The calculation reuses the existing fee, expense, fixed-cost, and period settings. Gross rate still uses paid miles. The styles, ledger data, overall paycheck and profit totals, and production deployment are unchanged.
+The owner approved [PR #15](https://github.com/sajad96s/Haul-ledger/pull/15) for release from `main` at `456267f`. `index.html` now shows rate, cost and profit per mile for individual blocks and for the week and month dashboard. `allBlockCosts` uses the block's own company cut and directly attributable diesel within the selected period, then spreads the remaining costs by paid plus deadhead miles. The calculation reuses the existing fee, expense, fixed-cost, and period settings. Gross rate still uses paid miles. The styles, ledger data, and overall paycheck and profit totals are unchanged.
 
-**Verification:** 122 application tests passed with zero failures or skips, including three new per-mile tests and the existing mobile and desktop layout tests. Hallmark separately reported six passes and 17 optional browser skips.
+**Pre-merge verification:** 122 application tests passed with zero failures or skips, including three new per-mile tests and the existing mobile and desktop layout tests. Hallmark separately reported six passes and 17 optional browser skips.
 
-**Single next step:** review the draft PR, especially the per-block cost allocation and presentation, then obtain explicit owner approval before merge or deployment. Real iPhone statement import remains a separate follow-up from the previous release.
+**Single next step:** reopen the live app and check Rate, Cost, and Profit per mile under Income and in the weekly or monthly dashboard. The release procedure runs the full suite on the merged main revision and checks the GitHub Pages HTML. Real iPhone statement import remains a separate follow-up from the previous release.
 
 ## Approved release
 
