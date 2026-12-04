@@ -2,6 +2,16 @@
 
 _Last updated: 2026-12-03, by Claude Code, after the documentation pull request was merged._
 
+## Current checkpoint on the tooling branch
+
+Branch `codex/haul-ledger-tooling-pilot` starts at `main` commit `0d0d154`. The approved scope is tooling and read-only assessment. The original Impeccable branch stays at `b3586e5`. Backup and restore work stays parked separately. The development tools, pinning policy and host-side discovery steps are in [Development Tools](docs/DEVELOPMENT_TOOLS.md).
+
+**Exact stopping point:** the bootstrap, test runner, browser configuration, and paired assistant discovery files are ready for owner review. The application suite passed 99/99. Hallmark independently passed 6 with 17 skips. See the [assessment](docs/tooling-pilot/ASSESSMENT.md) for the count reconciliation, screenshots, and remaining platform limitations. Native discovery and bidirectional handoff in actual fresh Codex and Claude Code hosts remain unverified.
+
+**Single next step:** review the tooling-only draft PR and run the fresh-session discovery checklist before considering merge or rollout. Feature changes, paid tools, production data access, merge and deployment need further owner approval.
+
+## Prior main-branch handover
+
 ## Current status
 
 - **Stable on `main`** (latest merge PR #8, `a839040`): ledger, pay-week dashboard, receipts, MacBook layout and evening push reminders are all merged.

@@ -57,6 +57,10 @@ Never invent information. If something cannot be verified from the code, git his
 
 Every new application starts with this full documentation set and this workflow in its `AGENTS.md` and `CLAUDE.md`.
 
+## Shared development tools
+
+Use [docs/DEVELOPMENT_TOOLS.md](docs/DEVELOPMENT_TOOLS.md) for approved versions, fresh-session restoration and verification. Research existing professional open-source options before proposing complex new code. Prioritize maintainable implementation, mobile UI quality, accessibility, security, performance and efficient tool context. Keep tooling separate from runtime dependencies. Obtain the owner's explicit approval for feature and design changes, merges and deployments. Keep the shared handover current after authorized work.
+
 ## Project-specific rules: Haul Ledger
 
 - **The app is one file, `index.html`**, written in ES5-style vanilla JS with the Firebase **compat** SDK. No framework or build step.
