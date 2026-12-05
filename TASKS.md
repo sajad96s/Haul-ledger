@@ -2,6 +2,10 @@
 
 Priorities: **P1** next, **P2** should do, **P3** nice to have.
 
+## Truck repairs — ready for review
+
+- Branch `claude/truck-repairs`. Owner tests on iPhone: More → Repairs → Add shop list (WhatsApp screenshot), then Upload estimate or invoice (the shop invoice PDF), untick anything the invoice didn't fix, Save.
+
 ## Cost per mile
 
 - The owner approved [PR #15](https://github.com/sajad96s/Haul-ledger/pull/15) for release. Check the week, month, and per-block figures on the live dashboard.

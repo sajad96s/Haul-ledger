@@ -2,6 +2,14 @@
 
 Newest first. History before 2026-12-03 is reconstructed from `git log` and `docs/superpowers/`.
 
+## 2026-12-04 — Truck repairs
+
+- Owner request (voice): track repairs done and still needed, prioritised by the DOT roadside rules, with prices, an "ask for estimate" message and reading of estimates and invoices. Design: `docs/superpowers/specs/2026-12-04-truck-repairs.md` (owner approved it in the call and said "Build it").
+- `index.html`: new synced `repairs` list (`syncLists`, `ledgerData`, `setData`, `hl_repairs`), Repairs card in More, Repairs page (`#rep`) with `renderRepairs`, `repPriority`, `repShopList`, `repParseDoc`, `repMatch`, review, edit, mark fixed and ask-for-estimate.
+- Added `tests/repairs.test.mjs` (8 tests, made-up shop papers).
+- Checked privately with the owner's real invoice PDF and shop list screenshot (not committed): every job, subtotal, total, shop, number and date read correctly, and the repairs the invoice fixed were pre-ticked (plus one the owner should untick).
+- Suite: 115 passed, 2 failed, 3 skipped. The 2 failures (`layout` "wide: typical week fits at 1440x900" and `push-ui` "look: card uses existing classes only") fail the same way on `main` without this change in this environment; **unverified** whether they pass on the owner's setup.
+
 ## 2026-12-03 — Cost and profit per mile
 
 - Added the per-mile dashboard and block figures in `index.html`, backed by existing period cost and mileage totals.

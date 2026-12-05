@@ -1,5 +1,13 @@
 # Haul Ledger: handover
 
+## Current checkpoint — Truck repairs
+
+Branch `claude/truck-repairs` from `main` at `f627a84`. More → Truck and maintenance → Repairs opens a page with To fix (by DOT out-of-service priority), prices, planned dates, Ask for estimate, Add shop list and Upload estimate or invoice, and Fixed. Design: `docs/superpowers/specs/2026-12-04-truck-repairs.md`.
+
+**Verification:** `tests/repairs.test.mjs` 8/8. Full suite 115 passed, 2 failed, 3 skipped; the 2 failures happen identically on `main` here (pre-existing, see `DEVELOPMENT_LOG.md`). Real invoice and screenshot checked privately. iPhone reading of the screenshot (Tesseract) is **unverified**.
+
+**Single next step:** owner merges the pull request, then on his iPhone loads the shop's WhatsApp screenshot (Add shop list) and the invoice PDF (Upload estimate or invoice). He told us the tire with the nail and the lug nuts are already fixed, so he marks those two fixed by hand.
+
 ## Approved release — cost per mile
 
 The owner approved [PR #15](https://github.com/sajad96s/Haul-ledger/pull/15) for release from `main` at `456267f`. `index.html` now shows rate, cost and profit per mile for individual blocks and for the week and month dashboard. `allBlockCosts` uses the block's own company cut and directly attributable diesel within the selected period, then spreads the remaining costs by paid plus deadhead miles. The calculation reuses the existing fee, expense, fixed-cost, and period settings. Gross rate still uses paid miles. The styles, ledger data, and overall paycheck and profit totals are unchanged.
