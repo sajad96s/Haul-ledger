@@ -155,10 +155,21 @@ test('ask for an estimate writes a message with the unpriced repairs, most urgen
   await page.locator('#raWhen').fill('2026-03-26');
   const t = await page.locator('#raText').inputValue();
   assert.match(t, /^Hi, can you send me an estimate/);
-  assert.match(t, /1\. Axle 3 lh tire inner flat has nail\n2\. Wires under fifth wheel/);
+  assert.match(t, /\n1\. Axle 3 lh tire inner flat has nail\nI would like/);
   assert.match(t, /done by Mar 26, 2026/);
+  await page.locator('#repLists input[type=checkbox]').nth(1).check();
+  assert.match(await page.evaluate(() => repAskText()), /1\. Axle 3 lh tire inner flat has nail\n2\. Wires under fifth wheel/);
   await page.locator('#repLists input[type=checkbox]').first().uncheck();
   assert.doesNotMatch(await page.evaluate(() => repAskText()), /nail/);
+}));
+
+test('ask for an estimate starts with ticket risks when nothing could put you out of service', () => withRepairs(async page => {
+  await load(page, '#repListFile', LIST);
+  await page.getByRole('button', { name: 'Add to To fix' }).click();
+  await page.evaluate(() => { repairs[0].price = 120; saveAll(); });
+  await page.getByRole('button', { name: 'Ask for estimate' }).click();
+  const t = await page.locator('#raText').inputValue();
+  assert.match(t, /1\. Wires under fifth wheel need to be strapped down\n2\. Brake adjustment needed\nThank you/);
 }));
 
 test('repairs sync and back up with the rest of the ledger', () => withRepairs(async page => {
@@ -167,4 +178,33 @@ test('repairs sync and back up with the rest of the ledger', () => withRepairs(a
     return { list: syncLists.includes('repairs'), backup: JSON.parse(backup()).repairs.length, local: JSON.parse(localStorage.getItem('hl_repairs')).length };
   });
   assert.deepEqual(r, { list: true, backup: 1, local: 1 });
+}));
+
+test('a shop list loaded after the invoice puts what the invoice fixed under Fixed', () => withRepairs(async page => {
+  await load(page, '#repDocFile', INVOICE);
+  await page.locator('#repPanel').getByRole('button', { name: 'Save', exact: true }).click();
+  await load(page, '#repListFile', LIST);
+  await page.getByText('Add from the shop list').waitFor();
+  assert.match(await page.locator('#repPanel').textContent(), /2 look already fixed.*Axle 3 lh tire inner flat has nail.*Already fixed on Sample Truck Repair #1234/);
+  await page.getByRole('button', { name: 'Add to To fix' }).click();
+  const r = await page.evaluate(() => repItems().map(x => [x.name, x.status, x.done || '']));
+  assert.deepEqual(r, [
+    ['Axle 3 lh tire inner flat has nail', 'done', '2026-03-05'], ['Valve cover leak class 2', 'todo', ''],
+    ['Wires under fifth wheel need to be strapped down', 'todo', ''], ['Brake adjustment needed', 'done', '2026-03-05'], ['Axle 2 rh wheel seal sweat', 'todo', ''],
+  ]);
+}));
+
+test('uploading the same invoice again updates it instead of adding a second one', () => withRepairs(async page => {
+  await load(page, '#repDocFile', INVOICE);
+  await page.locator('#rvAdd').check();
+  await page.locator('#repPanel').getByRole('button', { name: 'Save', exact: true }).click();
+  await load(page, '#repListFile', LIST);
+  await page.locator('#repPanel input[type=checkbox]').nth(1).uncheck(); // keep the nail one under To fix
+  await page.getByRole('button', { name: 'Add to To fix' }).click();
+  const exp = await page.evaluate(() => expenses.length);
+  await load(page, '#repDocFile', INVOICE);
+  await page.locator('#rvAdd').check();
+  await page.locator('#repPanel').getByRole('button', { name: 'Save', exact: true }).click();
+  const r = await page.evaluate(() => ({ visits: repairs.filter(x => x.kind === 'visit').length, done: repItems().filter(x => x.status === 'done').length, exp: expenses.length }));
+  assert.deepEqual(r, { visits: 1, done: 2, exp });
 }));

@@ -1,6 +1,12 @@
 # Haul Ledger: handover
 
-## Current checkpoint — Truck repairs
+## Current checkpoint — Repairs tweaks
+
+Branch `claude/estimate-high-priority` from `main` after PR #16. Ask for estimate pre-ticks the urgent unpriced repairs; a shop list loaded after an invoice puts already-fixed items under Fixed; re-uploading an invoice replaces it. `tests/repairs.test.mjs` 11/11.
+
+**Single next step:** owner merges the pull request. If his shop list went in before this fix with everything under To fix, he uploads the LTEK invoice again: matching repairs are ticked, and saving moves them to Fixed without a second invoice.
+
+## Earlier checkpoint — Truck repairs (merged, PR #16)
 
 Branch `claude/truck-repairs` from `main` at `f627a84`. More → Truck and maintenance → Repairs opens a page with To fix (by DOT out-of-service priority), prices, planned dates, Ask for estimate, Add shop list and Upload estimate or invoice, and Fixed. Design: `docs/superpowers/specs/2026-12-04-truck-repairs.md`.
 
