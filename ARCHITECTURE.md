@@ -31,7 +31,7 @@ docs/superpowers/specs|plans/   approved designs and implementation plans
 
 ### On the phone (`localStorage`, helpers `ld()`/`sv()`)
 
-`hl_blocks`, `hl_expenses`, `hl_target`, `hl_fixed`, `hl_services`, `hl_odo`, `hl_fee`, `hl_eld`, and `hl_push` (this phone turned notifications on).
+`hl_blocks`, `hl_expenses`, `hl_target`, `hl_fixed`, `hl_services`, `hl_repairs`, `hl_odo`, `hl_fee`, `hl_eld`, and `hl_push` (this phone turned notifications on).
 
 ### Firestore (see `docs/firestore-rules.md`)
 
@@ -71,6 +71,10 @@ Different rows and different fields on the same row can sync independently. If b
 All reminder jobs serialize through GitHub Actions. The sender checkpoints provider acceptances per date and subscription in `ledgers/main/push/_state`, using the existing `lastSent` field for compatibility with old runs. A run repeated for the same evening attempts only subscriptions that have not been accepted. Forced runs leave the evening's checkpoint unchanged. A provider acceptance followed by an interrupted or failed checkpoint can lead to a duplicate on retry.
 
 Secrets: `FIREBASE_SERVICE_ACCOUNT`, `VAPID_PUBLIC`, `VAPID_PRIVATE`, `VAPID_SUBJECT` (GitHub Actions secrets).
+
+## Truck repairs
+
+`repairs` is a synced list like `services`. Items and shop papers (`kind:'visit'`, linked by `vid`) live in the same list. `repPriority` suggests a priority from the wording (CVSA out-of-service criteria). `repShopList` turns OCR or PDF text into lines; `repParseDoc` reads estimates and invoices (`Description` tables with `Subtotal:` or lines ending in an amount); `repMatch` scores an open repair against a job by shared part words (position words ignored, axle 2/3 never matched to steer-axle jobs, inspections never matched). Everything read goes through a review screen. See `docs/superpowers/specs/2026-12-04-truck-repairs.md`.
 
 ## Technical decisions to preserve
 

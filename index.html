@@ -72,6 +72,7 @@ textarea{margin-bottom:8px}
 .acts{margin-top:8px}
 .acts button{background:none;border:none;color:var(--blue);font-size:14px;padding:4px 16px 4px 0}
 .acts button.del,.rm{color:var(--red)}
+.rh{margin:0 0 4px;font-size:17px}.rpri{white-space:nowrap;display:inline-block;font-size:12px;font-weight:600;border-radius:8px;padding:2px 8px;margin-right:6px;background:var(--field)}.rpri.p1{color:var(--red)}.rpri.p2{color:var(--yel)}.rpri.p3{color:var(--mut)}.rrow{width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);color:var(--tx);font:inherit;padding:10px 0}.rrow:last-child{border-bottom:none}#rep .btn{white-space:normal;line-height:1.2}.rchk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}.rchk input{width:auto;margin:4px 0 0}.rchk:last-child{border-bottom:none}
 .rm{background:none;border:none;font-size:14px;padding:4px 0 4px 12px}
 .rm.do{color:var(--blue)}
 .chart{display:flex;gap:8px;align-items:flex-end;height:120px}
@@ -233,7 +234,8 @@ textarea{margin-bottom:8px}
 <div class="m-sec"><h2>Truck and maintenance</h2>
 <div class="card"><label class="label" for="odoIn">Odometer now (miles)</label><input id="odoIn" type="number" inputmode="decimal" oninput="saveOdo()"><div class="label">Each new block adds its paid and deadhead miles to this automatically.</div></div>
 <div class="card"><div id="svcList"></div>
-<input id="sName" aria-label="Service name" placeholder="Service, e.g. Oil change"><input id="sEvery" aria-label="Miles between services" type="number" inputmode="decimal" placeholder="Every how many miles"><input id="sLast" aria-label="Odometer at last service" type="number" inputmode="decimal" placeholder="Odometer at last service"><button class="btn" onclick="addService()">Add service</button></div></div>
+<input id="sName" aria-label="Service name" placeholder="Service, e.g. Oil change"><input id="sEvery" aria-label="Miles between services" type="number" inputmode="decimal" placeholder="Every how many miles"><input id="sLast" aria-label="Odometer at last service" type="number" inputmode="decimal" placeholder="Odometer at last service"><button class="btn" onclick="addService()">Add service</button></div>
+<div class="card"><h3 class="rh">Repairs</h3><div class="label" id="repLine"></div><button class="btn" onclick="show('rep')">Open repairs</button></div></div>
 <div class="m-sec"><h2>Notifications</h2>
 <div class="card"><div class="label" id="pushLine" aria-live="polite"></div><button class="btn hidden" id="pushBtn" onclick="pushToggle()"></button></div></div>
 <div class="m-sec"><h2>Backup</h2>
@@ -250,6 +252,19 @@ textarea{margin-bottom:8px}
 <div class="label" role="status" id="stNotice"></div><div class="label" id="stOcr"></div>
 <div class="label">PDFs and screenshots are saved only on this phone.</div>
 </div><div id="stResults"></div>
+</section>
+
+<section id="rep" class="hidden">
+<div class="pnav"><button onclick="show('more')">Back</button><span>Repairs</span><span></span></div>
+<div class="card" id="repSum"></div>
+<div class="grid2"><button class="btn alt" onclick="repEdit(-1)">Add repair</button><button class="btn alt" onclick="$('repListFile').click()">Add shop list</button></div>
+<div class="grid2"><button class="btn alt" onclick="$('repDocFile').click()">Upload estimate or invoice</button><button class="btn alt" onclick="repAskStart()">Ask for estimate</button></div>
+<input class="hidden" id="repListFile" type="file" accept="image/*,.pdf,application/pdf" onchange="repImport(this,'list')">
+<input class="hidden" id="repDocFile" type="file" accept=".pdf,application/pdf,image/*" onchange="repImport(this,'doc')">
+<div class="label" role="status" id="repNotice"></div><div class="label" id="repOcr"></div>
+<div id="repPanel"></div>
+<div id="repLists"></div>
+<div class="label">Priorities follow the federal roadside inspection out-of-service rules (CVSA). They are a guide, not a legal ruling; your mechanic has the final say, and you can change any priority.</div>
 </section>
 
 <section id="rcpt" class="hidden">
@@ -275,9 +290,9 @@ textarea{margin-bottom:8px}
 function $(id){return document.getElementById(id)}
 function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-var blocks=ld('hl_blocks',[]),expenses=ld('hl_expenses',[]),target=+ld('hl_target',0)||0,fixed=ld('hl_fixed',[]),services=ld('hl_services',[]),odo=+ld('hl_odo',0)||0,feeRate=+ld('hl_fee',12),eldWk=+ld('hl_eld',45);
+var blocks=ld('hl_blocks',[]),expenses=ld('hl_expenses',[]),target=+ld('hl_target',0)||0,fixed=ld('hl_fixed',[]),services=ld('hl_services',[]),repairs=ld('hl_repairs',[]),odo=+ld('hl_odo',0)||0,feeRate=+ld('hl_fee',12),eldWk=+ld('hl_eld',45);
 var mode='week',offset=0,editB=-1,editE=-1,blockEdit=null,expenseEdit=null;
-function saveLocal(){sv('hl_blocks',blocks);sv('hl_expenses',expenses);sv('hl_target',target);sv('hl_fixed',fixed);sv('hl_services',services);sv('hl_odo',odo);sv('hl_fee',feeRate);sv('hl_eld',eldWk)}
+function saveLocal(){sv('hl_blocks',blocks);sv('hl_expenses',expenses);sv('hl_target',target);sv('hl_fixed',fixed);sv('hl_services',services);sv('hl_repairs',repairs);sv('hl_odo',odo);sv('hl_fee',feeRate);sv('hl_eld',eldWk)}
 function saveAll(odoAdd,edited){queueLedgerChange(odoAdd,edited);saveLocal();pushCloud(600)}
 function esc(s){return String(s==null?'':s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;')}
 function sum(a,k){return a.reduce(function(s,x){return s+(+x[k]||0)},0)}
@@ -432,6 +447,7 @@ function show(t){
  if(t==='exp'&&editE<0)resetExp();
  $('rcpt').className='hidden';
  $('st').className=t==='st'?'':'hidden';
+ $('rep').className=t==='rep'?'':'hidden';if(t==='rep'){repPanel=null;renderRepairs()}
  if(t!=='st')statementView++;
  ['dash','block','exp','more'].forEach(function(id){$(id).className=id===t?'':'hidden';$('t-'+id).className=id===t?'on':''});
  if(t==='dash')render();
@@ -503,6 +519,7 @@ function renderMore(){
   return '<div class="row"><span>'+esc(s.name)+'<br><span class="label">every '+num(s.every)+' mi, last at '+num(s.last)+'</span></span><span style="text-align:right"><b class="'+cl+'">'+t+'</b><br><button class="rm do" onclick="doneSvc('+i+')">done</button><button class="rm" onclick="delSvc('+i+')">remove</button></span></div>';
  }).join('')||'<div class="label">No services yet.</div>';
  renderPush();
+ $('repLine').textContent=repSummaryLine();
 }
 function saveFees(){feeRate=parseFloat($('feeIn').value)||0;eldWk=parseFloat($('eldIn').value)||0;saveAll()}function saveTarget(){target=parseFloat($('tgtIn').value)||0;saveAll()}
 function saveOdo(){odo=parseFloat($('odoIn').value)||0;saveAll()}
@@ -527,7 +544,7 @@ function doneSvc(i){
 }
 function delSvc(i){if(confirm('Remove this service?')){services.splice(i,1);saveAll();renderMore()}}
 function backup(){return JSON.stringify(ledgerData(),function(k,v){return k==='_hlId'?undefined:v})}
-function setData(d){blocks=d.blocks||[];expenses=d.expenses||[];target=+d.target||0;fixed=d.fixed||[];services=d.services||[];odo=+d.odo||0;feeRate=d.fee==null?12:+d.fee;eldWk=d.eld==null?45:+d.eld}
+function setData(d){blocks=d.blocks||[];expenses=d.expenses||[];target=+d.target||0;fixed=d.fixed||[];services=d.services||[];repairs=d.repairs||[];odo=+d.odo||0;feeRate=d.fee==null?12:+d.fee;eldWk=d.eld==null?45:+d.eld}
 function exportData(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='haul-ledger-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove()}
 function copyData(){
  if(navigator.clipboard){navigator.clipboard.writeText(backup()).then(function(){alert('Backup copied. Paste it into Notes to keep it safe.')},function(){alert('Could not copy. Use Save backup file instead.')})}
@@ -546,6 +563,275 @@ function importData(inp){
   }catch(e){alert('That file could not be read.')}
  };
  rd.readAsText(f);
+}
+
+
+// ---------- repairs: what's been fixed and what still needs fixing (shared like the rest of the ledger) ----------
+// Rows in `repairs`: items {kind:'item',name,pri,status:'todo'|'done',price,due,note,added,done,cost,visit}
+// and shop papers {kind:'visit',vid,doc:'invoice'|'estimate',date,shop,no,total,jobs:[{name,amt}]}.
+var repPanel=null,repAsk=null,repEditI=-1,repReview=null;
+var REP_PRI={1:'Could put you out of service',2:'Could get a ticket',3:'Keep an eye on'};
+var REP_TAG={1:'Out of service',2:'Ticket risk',3:'Watch'};
+// Based on the CVSA North American Standard Out-of-Service Criteria (tires 12.b, wheel fasteners 14.g,
+// suspension bushings 11.d, exhaust 6.a, steer sidewall 12.a, audible air leak at a chamber 1.a)
+// and 49 CFR 396.5 (oil leaks) / 393.28 (wiring) for things that can get a ticket.
+function repPriority(t){
+ t=String(t).toLowerCase();
+ if(/\bnail\b|\bflat\b|lug ?nut|leaf spring|bushing|exhaust|sidewall|air leak|chamber[^.]*leak|leak[^.]*chamber|broken (spring|hanger|leaf)|hub cap missing|no (oil|lube)/.test(t))return 1;
+ if(/class 3|oil pan|drain plug|\bwire|wiring|brake|uneven wear|tread|fairing|light|lamp|mud ?flap|windshield|mirror/.test(t))return 2;
+ return 3;
+}
+function repItems(){return repairs.filter(function(r){return r.kind!=='visit'})}
+function repVisit(vid){for(var i=0;i<repairs.length;i++)if(repairs[i].kind==='visit'&&repairs[i].vid===vid)return repairs[i];return null}
+function repOpen(){return repItems().filter(function(r){return r.status!=='done'})}
+function repSummaryLine(){
+ var o=repOpen(),p1=o.filter(function(r){return r.pri===1}).length;
+ if(!repairs.length)return 'Keep track of repairs you have done and the ones still coming up.';
+ return o.length+' to fix'+(p1?', '+p1+' could put you out of service':'')+'. '+repItems().filter(function(r){return r.status==='done'}).length+' fixed.';
+}
+function repNotice(t,c){var n=$('repNotice');n.textContent=t||'';n.className='label'+(c?' '+c:'')}
+function repDue(r){
+ if(!r.due)return '';
+ var late=r.due<iso(new Date());
+ return '<span class="'+(late?'red':'')+'">'+(late?'Past planned date ':'Planned ')+fmtD(r.due)+'</span>';
+}
+function fmtD(d){var x=pd(d);return x.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+function renderRepairs(){
+ var o=repOpen(),priced=o.filter(function(r){return r.price>0}),tot=priced.reduce(function(a,r){return a+r.price},0);
+ var p1=o.filter(function(r){return r.pri===1}).length;
+ $('repSum').innerHTML='<div class="grid2"><div><div class="label">To fix</div><b style="font-size:22px">'+o.length+'</b>'+(p1?'<div class="label red">'+p1+' could put you out of service</div>':'')+'</div><div><div class="label">Coming repairs</div><b style="font-size:22px">'+money(tot)+'</b><div class="label">'+(o.length-priced.length?(o.length-priced.length)+' without a price yet':(o.length?'All priced':''))+'</div></div></div>';
+ renderRepPanel();
+ var html='';
+ if(repAsk){html+=repAskList();$('repLists').innerHTML=html;return}
+ [1,2,3].forEach(function(p){
+  var rows=o.filter(function(r){return r.pri===p});
+  if(!rows.length)return;
+  html+='<div class="m-sec"><h2 class="'+(p===1?'red':p===2?'yel':'')+'">'+REP_PRI[p]+'</h2><div class="card">'+rows.map(function(r){
+   var i=repairs.indexOf(r),est=r.est?repVisit(r.est):null;
+   return '<button class="rrow row" onclick="repEdit('+i+')"><span>'+esc(r.name)+'<br><span class="label">'+(r.price>0?money(r.price)+(est?' estimate from '+esc(est.shop||'shop'):''):'No price yet')+(r.due?' · ':'')+repDue(r)+'</span></span><span class="rpri p'+p+'">'+REP_TAG[p]+'</span></button>';
+  }).join('')+'</div></div>';
+ });
+ if(!o.length)html+='<div class="card"><div class="label">Nothing to fix right now.'+(repairs.length?'':' Add a repair, or load the list your shop sent you.')+'</div></div>';
+ var done=repItems().filter(function(r){return r.status==='done'}),visits=repairs.filter(function(r){return r.kind==='visit'&&r.doc==='invoice'}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
+ if(done.length||visits.length){
+  html+='<div class="m-sec"><h2 class="green">Fixed</h2>';
+  visits.forEach(function(v){
+   var its=done.filter(function(r){return r.visit===v.vid});
+   html+='<div class="card"><div class="row"><span><b>'+esc(v.shop||'Shop')+'</b>'+(v.no?' · #'+esc(v.no):'')+'<br><span class="label">'+(v.date?fmtD(v.date):'')+'</span></span><b>'+(v.total?money(v.total):'')+'</b></div>'+
+    (v.jobs||[]).map(function(j){return '<div class="row"><span class="label">'+esc(j.name)+'</span><span class="label">'+(j.amt?money(j.amt):'')+'</span></div>'}).join('')+
+    its.map(function(r){return '<button class="rrow row" onclick="repEdit('+repairs.indexOf(r)+')"><span class="green">✓ '+esc(r.name)+'</span></button>'}).join('')+'</div>';
+  });
+  var loose=done.filter(function(r){return !r.visit||!repVisit(r.visit)}).sort(function(a,b){return (b.done||'').localeCompare(a.done||'')});
+  if(loose.length)html+='<div class="card">'+loose.map(function(r){return '<button class="rrow row" onclick="repEdit('+repairs.indexOf(r)+')"><span><span class="green">✓ '+esc(r.name)+'</span><br><span class="label">'+(r.done?'Fixed '+fmtD(r.done):'Fixed')+'</span></span><span class="label">'+(r.cost>0?money(r.cost):'')+'</span></button>'}).join('')+'</div>';
+  html+='</div>';
+ }
+ $('repLists').innerHTML=html;
+}
+function renderRepPanel(){
+ var el=$('repPanel');
+ if(repPanel==='edit')el.innerHTML=repEditForm();
+ else if(repPanel==='review')el.innerHTML=repReviewForm();
+ else if(repPanel==='ask')el.innerHTML=repAskForm();
+ else el.innerHTML='';
+}
+// --- add / edit one repair
+function repEdit(i){repEditI=i;repAsk=null;repPanel='edit';renderRepairs();window.scrollTo(0,0)}
+function repEditForm(){
+ var r=repEditI>=0?repairs[repEditI]:{name:'',pri:0,price:null,due:'',note:'',status:'todo'},done=r.status==='done';
+ return '<div class="card"><h3 class="rh">'+(repEditI>=0?'Edit repair':'New repair')+'</h3>'+
+  '<label class="label" for="reName">What needs fixing</label><input id="reName" value="'+esc(r.name)+'" placeholder="e.g. Axle 3 left tire has a nail">'+
+  '<label class="label" for="rePri">Priority</label><select id="rePri"><option value="0">Set from the inspection rules</option>'+[1,2,3].map(function(p){return '<option value="'+p+'"'+(repEditI>=0&&r.pri===p?' selected':'')+'>'+REP_PRI[p]+'</option>'}).join('')+'</select>'+
+  '<div class="grid2"><div><label class="label" for="rePrice">Price ($)</label><input id="rePrice" type="number" inputmode="decimal" value="'+(r.price>0?r.price:'')+'"></div><div><label class="label" for="reDue">Planned date</label><input id="reDue" type="date" value="'+esc(r.due||'')+'"></div></div>'+
+  '<label class="label" for="reNote">Note</label><input id="reNote" value="'+esc(r.note||'')+'" placeholder="Shop, part number, anything">'+
+  (done?'<div class="label green">Fixed'+(r.done?' '+fmtD(r.done):'')+'</div>':'')+
+  '<button class="btn" onclick="repSave()">Save</button>'+
+  (repEditI>=0&&!done?'<div class="card" style="background:var(--field)"><div class="label">Got it fixed?</div><div class="grid2"><div><label class="label" for="reDone">Date fixed</label><input id="reDone" type="date" value="'+iso(new Date())+'"></div><div><label class="label" for="reCost">What it cost ($)</label><input id="reCost" type="number" inputmode="decimal" placeholder="optional"></div></div><div class="label">A cost here is also added to your expenses as Maintenance.</div><button class="btn" onclick="repMarkDone()">Mark fixed</button></div>':'')+
+  (done?'<button class="btn alt" onclick="repReopen()">Move back to To fix</button>':'')+
+  '<div class="grid2"><button class="btn alt" onclick="repClose()">Cancel</button>'+(repEditI>=0?'<button class="btn alt red" onclick="repDelete()">Remove</button>':'<span></span>')+'</div></div>';
+}
+function repClose(){repPanel=null;repReview=null;repNotice('');renderRepairs()}
+function repSave(){
+ var n=$('reName').value.trim();if(!n){alert('Type what needs fixing.');return}
+ var p=+$('rePri').value||repPriority(n),price=parseFloat($('rePrice').value),r;
+ if(repEditI>=0)r=repairs[repEditI];else{r={kind:'item',status:'todo',added:iso(new Date())};repairs.push(r)}
+ r.name=n;r.pri=p;r.price=price>0?price:null;r.due=$('reDue').value||'';r.note=$('reNote').value.trim();
+ if(!(price>0))delete r.est;
+ saveAll();repClose();
+}
+function repMarkDone(){
+ var r=repairs[repEditI],d=$('reDone').value||iso(new Date()),c=parseFloat($('reCost').value);
+ r.status='done';r.done=d;if(c>0){r.cost=c;expenses.push({cat:'Maintenance',date:d,amt:c,card:false,note:'Repair: '+r.name})}
+ saveAll();repClose();
+}
+function repReopen(){var r=repairs[repEditI];r.status='todo';delete r.done;delete r.visit;saveAll();repClose()}
+function repDelete(){if(!confirm('Remove this repair?'))return;repairs.splice(repEditI,1);saveAll();repClose()}
+// --- ask the shop for an estimate
+function repAskStart(){
+ if(!repOpen().length){repNotice('Nothing to ask about yet. Add the repairs first.');return}
+ repAsk={};repOpen().forEach(function(r){if(!(r.price>0))repAsk[repairs.indexOf(r)]=true});repPanel='ask';renderRepairs();window.scrollTo(0,0);
+}
+function repAskList(){
+ return '<div class="card"><div class="label">Tick what you want priced</div>'+[1,2,3].map(function(p){return repOpen().filter(function(r){return r.pri===p}).map(function(r){var i=repairs.indexOf(r);return '<label class="rchk"><input type="checkbox" onchange="repAskTick('+i+',this.checked)"'+(repAsk[i]?' checked':'')+'><span>'+esc(r.name)+'<br><span class="rpri p'+p+'">'+REP_TAG[p]+'</span>'+(r.price>0?'<span class="label">'+money(r.price)+'</span>':'')+'</span></label>'}).join('')}).join('')+'</div>';
+}
+function repAskTick(i,on){if(on)repAsk[i]=true;else delete repAsk[i];renderRepPanel()}
+function repAskText(){
+ var keys=Object.keys(repAsk).map(Number).filter(function(i){return repairs[i]}).sort(function(a,b){return (repairs[a].pri-repairs[b].pri)||(a-b)}),when=$('raWhen')?$('raWhen').value:'';
+ return 'Hi, can you send me an estimate for these repairs on my truck?\n'+keys.map(function(i,n){return (n+1)+'. '+repairs[i].name}).join('\n')+(when?'\nI would like to get them done by '+fmtD(when)+'.':'')+'\nThank you.';
+}
+function repAskForm(){
+ var n=Object.keys(repAsk).length;
+ return '<div class="card"><h3 class="rh">Ask for an estimate</h3><div class="label">'+n+' selected below. Send this to your shop by text or WhatsApp; when the estimate comes back, upload it here.</div>'+
+  '<label class="label" for="raWhen">Want them done by (optional)</label><input id="raWhen" type="date" oninput="$(\'raText\').value=repAskText()">'+
+  '<label class="label" for="raText">Message</label><textarea id="raText" rows="6">'+esc(repAskText())+'</textarea>'+
+  '<div class="grid2"><button class="btn" onclick="repAskSend(\'share\')"'+(n?'':' disabled')+'>Send</button><button class="btn alt" onclick="repAskSend(\'copy\')">Copy</button></div>'+
+  '<div class="grid2"><button class="btn alt" onclick="repAskSend(\'wa\')">WhatsApp</button><button class="btn alt" onclick="repAskSend(\'sms\')">Text</button></div>'+
+  '<button class="btn alt" onclick="repAsk=null;repClose()">Done</button></div>';
+}
+function repAskSend(how){
+ var t=$('raText').value;
+ if(how==='share'&&navigator.share){navigator.share({text:t}).catch(function(){});return}
+ if(how==='wa'){location.href='https://wa.me/?text='+encodeURIComponent(t);return}
+ if(how==='sms'){location.href='sms:&body='+encodeURIComponent(t);return}
+ if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){repNotice('Message copied. Paste it to your shop.','green')},function(){repNotice('Could not copy. Select the message and copy it.')});
+ else repNotice('Select the message and copy it.');
+}
+// --- reading a shop list, an estimate or an invoice (on this phone)
+function repImport(input,mode){
+ var file=input.files[0];input.value='';if(!file)return;
+ var pdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
+ if(!pdf&&!/^image\//.test(file.type)){repNotice('Choose a PDF or a screenshot.');return}
+ repNotice('Reading on this phone…');
+ var t=window.__HL_TEST__&&window.__HL_TEST__.repText;
+ (t?Promise.resolve(t(file)):pdf?statementPdfText(file):readImage(file,$('repOcr'))).then(function(raw){
+  $('repOcr').textContent='';
+  if(!String(raw).trim())throw new Error('No readable text. Try a clearer file.');
+  var doc=mode==='list'?{kind:'list',lines:repShopList(raw)}:repParseDoc(raw);
+  if(mode==='list'&&!doc.lines.length)throw new Error('No repair lines found.');
+  if(mode==='doc'&&!doc.jobs.length&&!doc.total)throw new Error('Could not find any prices. Is this an estimate or invoice?');
+  repReview=repStartReview(doc);repPanel='review';repAsk=null;repNotice('');renderRepairs();window.scrollTo(0,0);
+ }).catch(function(e){$('repOcr').textContent='';repNotice('Could not read this file. '+(e&&e.message?e.message:''),'red')});
+}
+// A shop's message or list: one repair per line. Lines that start in lower case continue the line above
+// (WhatsApp wraps long lines); times, headers and chat clutter are dropped.
+function repShopList(raw){
+ var out=[];
+ String(raw).split(/\r?\n/).forEach(function(l){
+  l=l.replace(/^[\s•\-–*·>]+|\s+$/g,'').replace(/^\d+[.)]\s+/,'');
+  if(!l||l.length<3)return;
+  if(/^\d{1,2}:\d{2}\s*(am|pm)?$/i.test(l)||/^(today|yesterday|delivered|read|online|typing)/i.test(l)||/whatsapp|^\d+%$|^lte|^5g/i.test(l))return;
+  if(/^[a-z]/.test(l)&&out.length)out[out.length-1]+=' '+l;else out.push(l);
+ });
+ return out.filter(function(l){return /[a-z]{3}/i.test(l)&&/\S\s+\S/.test(l)&&l.length<160});
+}
+function repTitle(t){return String(t).toLowerCase().replace(/\s+/g,' ').trim().replace(/^./,function(c){return c.toUpperCase()}).replace(/\b(lh|rh|abs|bit|pm|dpf|def|egr)\b/g,function(w){return w.toUpperCase()})}
+function repMoney(t){return parseFloat(String(t).replace(/[$,]/g,''))}
+// Estimates and invoices: job names with their subtotals, the total, shop, number and date.
+// Works with LTEK-style invoices (a "Description" table whose first row is the job, then "Subtotal: $")
+// and falls back to any line that ends in a dollar amount.
+function repParseDoc(raw){
+ var lines=String(raw).split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean),doc={kind:'doc',doc:/\b(estimate|quote)\b/i.test(lines.slice(0,40).join(' '))&&!/\binvoiced\b/i.test(raw)?'estimate':'invoice',jobs:[],total:0,shop:'',no:'',date:''},cur=null,m,i;
+ m=String(raw).match(/(?:invoice|estimate|quote|ro|work order)\s*#\s*([A-Z0-9-]+)/i);if(m)doc.no=m[1];
+ m=String(raw).match(/(?:invoiced|invoice date|estimate date|date)\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i);
+ var ds=findDates(m?m[1]:String(raw));if(ds.length)doc.date=m?ds[0]:ds[ds.length-1];
+ for(i=1;i<lines.length;i++)if(/^\d{2,6}\s+\w+.*\b(way|st|street|ave|avenue|rd|road|blvd|dr|drive|ln|lane|hwy|highway|pkwy|ct)\b\.?/i.test(lines[i])&&!/[$]/.test(lines[i-1])&&lines[i-1].length<50){doc.shop=lines[i-1];break}
+ if(!doc.shop){m=String(raw).match(/www\.([a-z0-9-]+)\./i);if(m)doc.shop=m[1]}
+ m=String(raw).match(/grand total[^$\n]*\$\s*([\d,]+\.\d{2})/i)||String(raw).match(/(?:^|\n)\s*(?:total|amount due|balance due)\b[^$\n]*\$\s*([\d,]+\.\d{2})/i);
+ if(m)doc.total=repMoney(m[1]);
+ for(i=0;i<lines.length;i++){
+  var l=lines[i];
+  if(/^Description\b/i.test(l)&&lines[i+1]&&(m=lines[i+1].match(/^1\s+(.+?)(?:\s{2,}|$)/))){
+   if(!cur||cur.amt||cur.name!==repTitle(m[1])){cur={name:repTitle(m[1]),amt:0,parts:[]};doc.jobs.push(cur)}
+   continue;
+  }
+  if(cur&&(m=l.match(/^\d{1,2}\s+(.+?)(?:\s{2,}|$)/))&&!cur.amt)cur.parts.push(m[1]);
+  if(cur&&!cur.amt&&(m=l.match(/subtotal:?\s*\$\s*([\d,]+\.\d{2})\s*$/i)))cur.amt=repMoney(m[1]);
+ }
+ if(!doc.jobs.length)lines.forEach(function(l){
+  if(/total|tax|subtotal|balance|paid|due|supplies|discount|deposit/i.test(l))return;
+  var mm=l.match(/^(?:\d{1,2}\s+)?([A-Za-z][^$]{2,80}?)\s+\$?\s*([\d,]+\.\d{2})\s*$/);
+  if(mm)doc.jobs.push({name:repTitle(mm[1]),amt:repMoney(mm[2]),parts:[]});
+ });
+ doc.jobs.forEach(function(j){j.inspection=/inspection|\bbit\b|\bpm\b|preventive/i.test(j.name)});
+ return doc;
+}
+var REP_SKIP=/^(oil|leak|leaks|leaking|wet|sweat|class|need|needed|needs|small|loose|front|rear|lh|rh|left|right|axle|steer|side|replacement|replace|replaced|kit|service|pair|the|and|with|on|of|than|just|looks|has|at|least|to|be|in|for|a|an|bent|uneven|touching|applied|possible|all|around|barely|new|engine|cut)$/;
+function repWords(t){
+ var w=String(t).toLowerCase().replace(/tone wheel|tone ring/g,'abs').replace(/[^a-z0-9 ]/g,' ').split(/\s+/),out={};
+ w.forEach(function(x){if(REP_SKIP.test(x))return;if(x.length>3)x=x.replace(/s$/,'');if(x.length>2&&!/^\d+$/.test(x)&&!REP_SKIP.test(x))out[x]=1});
+ return out;
+}
+function repMatch(item,job){
+ if(job.inspection)return 0;
+ var it=String(item.name).toLowerCase(),jt=(job.name+' '+job.parts.join(' ')).toLowerCase(),ax=it.match(/axle\s*(\d)/);
+ if(ax&&+ax[1]>=2&&/steer|front/.test(jt)&&jt.indexOf('axle '+ax[1])<0)return 0;
+ var a=repWords(it),b=repWords(jt),n=0;Object.keys(a).forEach(function(k){if(b[k])n++});
+ return n;
+}
+function repStartReview(doc){
+ if(doc.kind==='list'){
+  var have={};repItems().forEach(function(r){have[r.name.toLowerCase()]=1});
+  doc.rows=doc.lines.map(function(l){return {name:l,pri:repPriority(l),on:!have[l.toLowerCase()]}});
+  return doc;
+ }
+ doc.add=false;
+ if(doc.doc==='invoice'){
+  doc.fixed={};repOpen().forEach(function(r){if(doc.jobs.some(function(j){return repMatch(r,j)>=2}))doc.fixed[repairs.indexOf(r)]=true});
+ }else{
+  doc.jobs.forEach(function(j){
+   var best=-1,score=1;repOpen().forEach(function(r){var s=repMatch(r,j);if(s>score){score=s;best=repairs.indexOf(r)}});
+   j.to=best>=0?String(best):(j.inspection?'skip':'new');
+  });
+ }
+ return doc;
+}
+function repReviewForm(){
+ var d=repReview,h='<div class="card">';
+ if(d.kind==='list'){
+  h+='<h3 class="rh">Add from the shop list</h3><div class="label">Untick anything you don\'t want. You can change priorities later.</div>'+d.rows.map(function(r,i){
+   return '<label class="rchk"><input type="checkbox" onchange="repReview.rows['+i+'].on=this.checked"'+(r.on?' checked':'')+'><span>'+esc(r.name)+'<br><span class="rpri p'+r.pri+'">'+REP_TAG[r.pri]+'</span></span></label>';
+  }).join('')+'<button class="btn" onclick="repApplyList()">Add to To fix</button>';
+ }else{
+  var open=repOpen();
+  h+='<h3 class="rh">'+(d.doc==='invoice'?'Invoice':'Estimate')+'</h3>'+
+   '<div class="grid2"><div><label class="label" for="rvShop">Shop</label><input id="rvShop" value="'+esc(d.shop)+'"></div><div><label class="label" for="rvDate">Date</label><input id="rvDate" type="date" value="'+esc(d.date)+'"></div></div>'+
+   '<label class="label" for="rvKind">This is</label><select id="rvKind" onchange="repReview.doc=this.value;repReview=repStartReview(repReview);renderRepPanel()"><option value="invoice"'+(d.doc==='invoice'?' selected':'')+'>An invoice (work done)</option><option value="estimate"'+(d.doc==='estimate'?' selected':'')+'>An estimate (work to do)</option></select>'+
+   d.jobs.map(function(j,ji){
+    return '<div class="row"><span>'+esc(j.name)+'</span><b>'+(j.amt?money(j.amt):'')+'</b></div>'+(d.doc==='estimate'?'<select aria-label="Which repair this price is for" onchange="repReview.jobs['+ji+'].to=this.value"><option value="new"'+(j.to==='new'?' selected':'')+'>Add as a new repair</option><option value="skip"'+(j.to==='skip'?' selected':'')+'>Skip</option>'+open.map(function(r){var i=repairs.indexOf(r);return '<option value="'+i+'"'+(j.to===String(i)?' selected':'')+'>Price for: '+esc(r.name)+'</option>'}).join('')+'</select>':'');
+   }).join('')+
+   (d.total?'<div class="row"><b>Total</b><b>'+money(d.total)+'</b></div>':'');
+  if(d.doc==='invoice'){
+   h+='<div class="label" style="margin-top:12px">Which repairs did this invoice fix? We ticked the ones that match.</div>'+(open.length?open.map(function(r){var i=repairs.indexOf(r);return '<label class="rchk"><input type="checkbox" onchange="repTickFixed('+i+',this.checked)"'+(d.fixed[i]?' checked':'')+'><span>'+esc(r.name)+'<br><span class="rpri p'+r.pri+'">'+REP_TAG[r.pri]+'</span></span></label>'}).join(''):'<div class="label">No open repairs.</div>')+
+    '<label class="rchk"><input type="checkbox" id="rvAdd" onchange="repReview.add=this.checked"'+(d.add?' checked':'')+'><span>Also add '+money(d.total||0)+' to expenses as Maintenance<br><span class="label">Leave this off if you already logged it.</span></span></label>';
+  }
+  h+='<button class="btn" onclick="repApplyDoc()">Save</button>';
+ }
+ return h+'<button class="btn alt" onclick="repClose()">Cancel</button></div>';
+}
+function repTickFixed(i,on){if(on)repReview.fixed[i]=true;else delete repReview.fixed[i]}
+function repApplyList(){
+ var n=0;repReview.rows.forEach(function(r){if(r.on){repairs.push({kind:'item',name:r.name,pri:r.pri,status:'todo',price:null,due:'',note:'',added:iso(new Date())});n++}});
+ if(n)saveAll();repClose();repNotice(n?'Added '+n+(n===1?' repair.':' repairs.'):'Nothing added.','green');
+}
+function repApplyDoc(){
+ var d=repReview,shop=$('rvShop').value.trim(),date=$('rvDate').value||iso(new Date()),vid=syncId();
+ var v={kind:'visit',vid:vid,doc:d.doc,date:date,shop:shop,no:d.no,total:d.total||0,jobs:d.jobs.map(function(j){return {name:j.name,amt:j.amt||0}})};
+ repairs.push(v);
+ var msg;
+ if(d.doc==='invoice'){
+  var n=0;Object.keys(d.fixed).forEach(function(i){var r=repairs[+i];if(r&&r.status!=='done'){r.status='done';r.done=date;r.visit=vid;n++}});
+  if(d.add&&d.total>0)expenses.push({cat:'Maintenance',date:date,amt:d.total,card:false,note:(shop||'Repair')+' invoice'+(d.no?' #'+d.no:'')});
+  msg='Invoice saved. '+n+(n===1?' repair':' repairs')+' moved to Fixed.';
+ }else{
+  var sums={},added=0;
+  d.jobs.forEach(function(j){
+   if(j.to==='skip'||!(j.amt>0))return;
+   if(j.to==='new'){repairs.push({kind:'item',name:j.name,pri:repPriority(j.name+' '+j.parts.join(' ')),status:'todo',price:j.amt,est:vid,due:'',note:shop?'Estimate from '+shop:'',added:iso(new Date())});added++;return}
+   sums[j.to]=(sums[j.to]||0)+j.amt;
+  });
+  Object.keys(sums).forEach(function(i){var r=repairs[+i];if(r){r.price=Math.round(sums[i]*100)/100;r.est=vid}});
+  msg='Estimate saved. '+Object.keys(sums).length+' priced'+(added?', '+added+' added':'')+'.';
+ }
+ saveAll();repClose();repNotice(msg,'green');
 }
 
 // ---------- scanning (reads the picture on your phone; the photo itself is kept only when you save the expense) ----------
@@ -853,12 +1139,12 @@ function pushRefresh(){
 var FB={apiKey:"AIzaSyDwnRsPPZBIh2XsSkhV-MR_uhrjgCqLpZ8",authDomain:"haul-ledger-81f79.firebaseapp.com",projectId:"haul-ledger-81f79",storageBucket:"haul-ledger-81f79.firebasestorage.app",messagingSenderId:"75352148819",appId:"1:75352148819:web:0249f127ef456ad97b2fa6"};
 var auth=null,db=null,ref=null,user=null,unsub=null,pushT=null;
 function setSync(t,c){if(rNotice&&t!==rNotice&&!/^(Not|Sync error|Sync conflict|Changes could)/.test(t)){t=rNotice;c='red'}var s=$('sync');s.textContent=t;s.className='label '+(c||'')}
-function refreshView(){if($('dash').className!=='hidden')render();if($('more').className!=='hidden')renderMore();if($('st').className!=='hidden'&&statementScope()!==statementLoadedScope)loadStatementWeek()}
-var syncLists=['blocks','expenses','fixed','services'],syncFields=['target','odo','fee','eld'];
+function refreshView(){if($('dash').className!=='hidden')render();if($('more').className!=='hidden')renderMore();if(!$('rep').classList.contains('hidden'))renderRepairs();if($('st').className!=='hidden'&&statementScope()!==statementLoadedScope)loadStatementWeek()}
+var syncLists=['blocks','expenses','fixed','services','repairs'],syncFields=['target','odo','fee','eld'];
 var syncSession=null,receiptDeletes=[];
 function syncCopy(x){return JSON.parse(JSON.stringify(x))}
 function syncId(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2)}
-function ledgerData(){return {app:'haul-ledger',blocks:blocks,expenses:expenses,target:target,fixed:fixed,services:services,odo:odo,fee:feeRate,eld:eldWk}}
+function ledgerData(){return {app:'haul-ledger',blocks:blocks,expenses:expenses,target:target,fixed:fixed,services:services,repairs:repairs,odo:odo,fee:feeRate,eld:eldWk}}
 function identifyLedger(data,legacy){
  syncLists.forEach(function(k){
   var rows=data[k]||(data[k]=[]),used=new Set(rows.map(function(row){return row._hlId}));

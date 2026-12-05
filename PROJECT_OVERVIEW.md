@@ -35,6 +35,10 @@ Each block and the week and month dashboard show rate, cost, and profit per mile
 - Backups stay numbers-only; one photo per expense.
 - Phones unchanged by the desktop layout.
 
+## Truck repairs
+
+Owner (Dec 4 2026): track "the things I fixed and the things that I need to get fixed", prioritised by what is an automatic DOT violation, with prices he enters, a way to ask the shop for an estimate, and upload of the estimate or invoice so the app reads it. Planned date on each repair. See `docs/superpowers/specs/2026-12-04-truck-repairs.md`.
+
 ## Company statement import
 
 The owner approved weekly pay and fuel statement review for truck 2008. Keep both originals on the importing phone and organize them under Receipts by Friday paycheck. Read PDFs or screenshots in the browser, show the two statement periods and expected deposit, and require a deliberate action for each ledger change. Use only invented data for development and testing.
