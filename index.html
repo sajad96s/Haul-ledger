@@ -668,10 +668,12 @@ function repDelete(){if(!confirm('Remove this repair?'))return;repairs.splice(re
 // --- ask the shop for an estimate
 function repAskStart(){
  if(!repOpen().length){repNotice('Nothing to ask about yet. Add the repairs first.');return}
- repAsk={};repOpen().forEach(function(r){if(!(r.price>0))repAsk[repairs.indexOf(r)]=true});repPanel='ask';renderRepairs();window.scrollTo(0,0);
+ // Start with the most urgent repairs that have no price yet: out-of-service ones, or ticket risks if none.
+ repAsk={};var un=repOpen().filter(function(r){return !(r.price>0)}),top=un.some(function(r){return r.pri===1})?1:2;
+ un.forEach(function(r){if(r.pri===top)repAsk[repairs.indexOf(r)]=true});repPanel='ask';renderRepairs();window.scrollTo(0,0);
 }
 function repAskList(){
- return '<div class="card"><div class="label">Tick what you want priced</div>'+[1,2,3].map(function(p){return repOpen().filter(function(r){return r.pri===p}).map(function(r){var i=repairs.indexOf(r);return '<label class="rchk"><input type="checkbox" onchange="repAskTick('+i+',this.checked)"'+(repAsk[i]?' checked':'')+'><span>'+esc(r.name)+'<br><span class="rpri p'+p+'">'+REP_TAG[p]+'</span>'+(r.price>0?'<span class="label">'+money(r.price)+'</span>':'')+'</span></label>'}).join('')}).join('')+'</div>';
+ return '<div class="card"><div class="label">The most urgent repairs without a price are ticked. Tick any others you want priced too.</div>'+[1,2,3].map(function(p){return repOpen().filter(function(r){return r.pri===p}).map(function(r){var i=repairs.indexOf(r);return '<label class="rchk"><input type="checkbox" onchange="repAskTick('+i+',this.checked)"'+(repAsk[i]?' checked':'')+'><span>'+esc(r.name)+'<br><span class="rpri p'+p+'">'+REP_TAG[p]+'</span>'+(r.price>0?'<span class="label">'+money(r.price)+'</span>':'')+'</span></label>'}).join('')}).join('')+'</div>';
 }
 function repAskTick(i,on){if(on)repAsk[i]=true;else delete repAsk[i];renderRepPanel()}
 function repAskText(){
@@ -770,7 +772,12 @@ function repMatch(item,job){
 function repStartReview(doc){
  if(doc.kind==='list'){
   var have={};repItems().forEach(function(r){have[r.name.toLowerCase()]=1});
-  doc.rows=doc.lines.map(function(l){return {name:l,pri:repPriority(l),on:!have[l.toLowerCase()]}});
+  var inv=repairs.filter(function(x){return x.kind==='visit'&&x.doc==='invoice'});
+  doc.rows=doc.lines.map(function(l){
+   var row={name:l,pri:repPriority(l),on:!have[l.toLowerCase()],fixed:''};
+   inv.forEach(function(v){if(!row.fixed&&(v.jobs||[]).some(function(j){return repMatch({name:l},{name:j.name,parts:j.parts||[],inspection:/inspection|\bbit\b|\bpm\b|preventive/i.test(j.name)})>=2}))row.fixed=v.vid});
+   return row;
+  });
   return doc;
  }
  doc.add=false;
@@ -787,8 +794,10 @@ function repStartReview(doc){
 function repReviewForm(){
  var d=repReview,h='<div class="card">';
  if(d.kind==='list'){
-  h+='<h3 class="rh">Add from the shop list</h3><div class="label">Untick anything you don\'t want. You can change priorities later.</div>'+d.rows.map(function(r,i){
-   return '<label class="rchk"><input type="checkbox" onchange="repReview.rows['+i+'].on=this.checked"'+(r.on?' checked':'')+'><span>'+esc(r.name)+'<br><span class="rpri p'+r.pri+'">'+REP_TAG[r.pri]+'</span></span></label>';
+  var nf=d.rows.filter(function(r){return r.fixed}).length;
+  h+='<h3 class="rh">Add from the shop list</h3><div class="label">Untick anything you don\'t want. You can change priorities later.'+(nf?' '+nf+' look already fixed on an invoice you saved, so they go under Fixed.':'')+'</div>'+d.rows.map(function(r,i){
+   var v=r.fixed?repVisit(r.fixed):null;
+   return '<label class="rchk"><input type="checkbox" onchange="repReview.rows['+i+'].on=this.checked"'+(r.on?' checked':'')+'><span>'+esc(r.name)+'<br>'+(v?'<span class="green">Already fixed on '+esc(v.shop||'shop')+(v.no?' #'+esc(v.no):'')+(v.date?', '+fmtD(v.date):'')+'</span>':'<span class="rpri p'+r.pri+'">'+REP_TAG[r.pri]+'</span>')+'</span></label>'+(v?'<label class="rchk" style="padding-left:28px"><input type="checkbox" onchange="repReview.rows['+i+'].keepFixed=!this.checked"'+(r.keepFixed?'':' checked')+'><span class="label">Put it under Fixed (untick if it still needs work)</span></label>':'');
   }).join('')+'<button class="btn" onclick="repApplyList()">Add to To fix</button>';
  }else{
   var open=repOpen();
@@ -809,17 +818,19 @@ function repReviewForm(){
 }
 function repTickFixed(i,on){if(on)repReview.fixed[i]=true;else delete repReview.fixed[i]}
 function repApplyList(){
- var n=0;repReview.rows.forEach(function(r){if(r.on){repairs.push({kind:'item',name:r.name,pri:r.pri,status:'todo',price:null,due:'',note:'',added:iso(new Date())});n++}});
+ var n=0;repReview.rows.forEach(function(r){if(!r.on)return;var v=r.fixed&&!r.keepFixed?repVisit(r.fixed):null,it={kind:'item',name:r.name,pri:r.pri,status:'todo',price:null,due:'',note:'',added:iso(new Date())};if(v){it.status='done';it.done=v.date||iso(new Date());it.visit=v.vid}repairs.push(it);n++});
  if(n)saveAll();repClose();repNotice(n?'Added '+n+(n===1?' repair.':' repairs.'):'Nothing added.','green');
 }
 function repApplyDoc(){
  var d=repReview,shop=$('rvShop').value.trim(),date=$('rvDate').value||iso(new Date()),vid=syncId();
- var v={kind:'visit',vid:vid,doc:d.doc,date:date,shop:shop,no:d.no,total:d.total||0,jobs:d.jobs.map(function(j){return {name:j.name,amt:j.amt||0}})};
- repairs.push(v);
+ var v={kind:'visit',vid:vid,doc:d.doc,date:date,shop:shop,no:d.no,total:d.total||0,jobs:d.jobs.map(function(j){return {name:j.name,amt:j.amt||0,parts:(j.parts||[]).slice(0,30)}})};
+ // Uploading the same invoice again replaces the saved copy instead of adding a second one.
+ var same=d.no?repairs.filter(function(x){return x.kind==='visit'&&x.doc===d.doc&&x.no===d.no&&(x.shop||'').toLowerCase()===shop.toLowerCase()})[0]:null;
+ if(same){vid=same.vid;v.vid=vid;repairs[repairs.indexOf(same)]=v}else repairs.push(v);
  var msg;
  if(d.doc==='invoice'){
   var n=0;Object.keys(d.fixed).forEach(function(i){var r=repairs[+i];if(r&&r.status!=='done'){r.status='done';r.done=date;r.visit=vid;n++}});
-  if(d.add&&d.total>0)expenses.push({cat:'Maintenance',date:date,amt:d.total,card:false,note:(shop||'Repair')+' invoice'+(d.no?' #'+d.no:'')});
+  if(d.add&&d.total>0&&!same)expenses.push({cat:'Maintenance',date:date,amt:d.total,card:false,note:(shop||'Repair')+' invoice'+(d.no?' #'+d.no:'')});
   msg='Invoice saved. '+n+(n===1?' repair':' repairs')+' moved to Fixed.';
  }else{
   var sums={},added=0;

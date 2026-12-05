@@ -2,6 +2,13 @@
 
 Newest first. History before 2026-12-03 is reconstructed from `git log` and `docs/superpowers/`.
 
+## 2026-12-04 — Repairs tweaks: urgent estimates, already-fixed items
+
+- Owner (voice, after testing PR #16): "Ask for estimate" should automatically ask for the high-priority fixes; and loading the shop list after the invoice should recognise what was already fixed.
+- `index.html` `repAskStart`: pre-ticks only unpriced "Could put you out of service" repairs (falls back to "Could get a ticket" when there are none). `repStartReview` (shop list): lines that match a job on a saved invoice go under Fixed (with an untick option). `repApplyDoc`: saved jobs keep their part names; uploading the same invoice (same shop and number) again replaces the saved one and doesn't add the expense twice.
+- `tests/repairs.test.mjs`: 11 tests (3 new). Checked privately with the owner's real invoice then screenshot: the 7 fixed items plus the one to untick were recognised; the estimate message listed the 5 out-of-service repairs.
+- Spec updated: `docs/superpowers/specs/2026-12-04-truck-repairs.md`.
+
 ## 2026-12-04 — Truck repairs
 
 - Owner request (voice): track repairs done and still needed, prioritised by the DOT roadside rules, with prices, an "ask for estimate" message and reading of estimates and invoices. Design: `docs/superpowers/specs/2026-12-04-truck-repairs.md` (owner approved it in the call and said "Build it").
